@@ -439,106 +439,100 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
             ],
           ),
           const SizedBox(height: AppTheme.spacingMd),
-          Row(
+          // Simplified layout using Column to avoid overflow
+          Column(
             children: [
-              // Quantity section - fixed width
-              SizedBox(
-                width: 80,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Qty',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeXs,
-                        color: AppTheme.getSecondaryTextColor(context),
-                      ),
+              // Quantity controls
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Quantity:',
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeSm,
+                      fontWeight: AppTheme.fontWeightMedium,
+                      color: AppTheme.getTextColor(context),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) - 1),
-                          icon: const Icon(Icons.remove),
-                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                          padding: EdgeInsets.zero,
-                          iconSize: 14,
-                        ),
-                        Container(
-                          constraints: const BoxConstraints(minWidth: 24),
-                          child: Text(
-                            '${item['quantity']}',
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeXs,
-                              fontWeight: AppTheme.fontWeightSemiBold,
-                              color: AppTheme.getTextColor(context),
-                            ),
-                            textAlign: TextAlign.center,
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) - 1),
+                        icon: const Icon(Icons.remove),
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        padding: EdgeInsets.zero,
+                        iconSize: 16,
+                      ),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 30),
+                        child: Text(
+                          '${item['quantity']}',
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeSm,
+                            fontWeight: AppTheme.fontWeightSemiBold,
+                            color: AppTheme.getTextColor(context),
                           ),
+                          textAlign: TextAlign.center,
                         ),
-                        IconButton(
-                          onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) + 1),
-                          icon: const Icon(Icons.add),
-                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                          padding: EdgeInsets.zero,
-                          iconSize: 14,
+                      ),
+                      IconButton(
+                        onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) + 1),
+                        icon: const Icon(Icons.add),
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        padding: EdgeInsets.zero,
+                        iconSize: 16,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.spacingSm),
+              // Price and Total in a single row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Price:',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeXs,
+                          color: AppTheme.getSecondaryTextColor(context),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppTheme.spacingSm),
-              // Price section - flexible
-              Expanded(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Price',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeXs,
-                        color: AppTheme.getSecondaryTextColor(context),
                       ),
-                    ),
-                    Text(
-                      '₹${item['price'].toStringAsFixed(2)}',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeXs,
-                        fontWeight: AppTheme.fontWeightSemiBold,
-                        color: AppTheme.getTextColor(context),
+                      Text(
+                        '₹${item['price'].toStringAsFixed(2)}',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeSm,
+                          fontWeight: AppTheme.fontWeightSemiBold,
+                          color: AppTheme.getTextColor(context),
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppTheme.spacingSm),
-              // Total section - flexible
-              Expanded(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Total',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeXs,
-                        color: AppTheme.getSecondaryTextColor(context),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Total:',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeXs,
+                          color: AppTheme.getSecondaryTextColor(context),
+                        ),
                       ),
-                    ),
-                    Text(
-                      '₹${item['total'].toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: AppTheme.fontSizeSm,
-                        fontWeight: AppTheme.fontWeightBold,
-                        color: AppTheme.primaryStart,
+                      Text(
+                        '₹${item['total'].toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeMd,
+                          fontWeight: AppTheme.fontWeightBold,
+                          color: AppTheme.primaryStart,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

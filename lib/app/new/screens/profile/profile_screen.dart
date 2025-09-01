@@ -211,11 +211,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                         
                         const SizedBox(height: AppTheme.spacingXl),
                         
-                        // Logout Button
-                        AppButton(
-                          text: '🚪 Logout',
-                          onPressed: _logout,
-                          type: AppButtonType.secondary,
+                        // Action Buttons
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AppButton(
+                                text: '✏️ Edit Profile',
+                                onPressed: () {
+                                  Navigator.pushNamed(context, '/editProfile');
+                                },
+                                gradient: AppTheme.primaryGradient,
+                              ),
+                            ),
+                            const SizedBox(width: AppTheme.spacingLg),
+                            Expanded(
+                              child: AppButton(
+                                text: '🚪 Logout',
+                                onPressed: _logout,
+                                type: AppButtonType.secondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -7,6 +7,7 @@ import 'screens/auth/register_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/clients/client_list_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/profile/edit_profile_screen.dart';
 import 'screens/analytics/analytics_screen.dart';
 import 'screens/tax_settings/tax_settings_screen.dart';
 import 'screens/forms/add_client_form.dart';
@@ -60,6 +61,7 @@ class _InvoiceAppState extends State<InvoiceApp> {
               '/items': (context) => const ItemListScreen(),
               '/invoices': (context) => const InvoiceListScreen(),
               '/profile': (context) => const ProfileScreen(),
+              '/editProfile': (context) => const EditProfileScreen(),
               '/analytics': (context) => const AnalyticsScreen(),
               '/taxSettings': (context) => const TaxSettingsScreen(),
               '/createInvoice': (context) => const CreateInvoiceScreen(),
