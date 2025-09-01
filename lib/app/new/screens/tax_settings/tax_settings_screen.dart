@@ -324,24 +324,34 @@ class _TaxSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppTheme.spacingXl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: AppTheme.fontSizeXxxl,
-              fontWeight: AppTheme.fontWeightBold,
-              color: AppTheme.taxStart,
+          Flexible(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeXxxl,
+                fontWeight: AppTheme.fontWeightBold,
+                color: AppTheme.taxStart,
+              ),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
             ),
           ),
           const SizedBox(height: AppTheme.spacingXs),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeXs,
-              color: AppTheme.getSecondaryTextColor(context),
-              fontWeight: AppTheme.fontWeightMedium,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeXs,
+                color: AppTheme.getSecondaryTextColor(context),
+                fontWeight: AppTheme.fontWeightMedium,
+              ),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
             ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
