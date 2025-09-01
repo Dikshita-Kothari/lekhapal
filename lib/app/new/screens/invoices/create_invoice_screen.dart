@@ -104,6 +104,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
   }
 
   void _updateItemQuantity(int index, int quantity) {
+    if (quantity < 1) return; // Prevent negative quantities
     setState(() {
       _invoiceItems[index]['quantity'] = quantity;
       _invoiceItems[index]['total'] = _invoiceItems[index]['price'] * quantity;
@@ -181,6 +182,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                   padding: const EdgeInsets.all(AppTheme.spacingXl),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       // Invoice Information
                       _buildSectionHeader('Invoice Information'),
@@ -340,10 +342,10 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         ),
                         child: Column(
                           children: [
-                            _buildSummaryRow('Subtotal', '\$${_calculateSubtotal().toStringAsFixed(2)}'),
-                            _buildSummaryRow('Tax (${_selectedTaxRate}%)', '\$${_calculateTax().toStringAsFixed(2)}'),
+                            _buildSummaryRow('Subtotal', '₹${_calculateSubtotal().toStringAsFixed(2)}'),
+                            _buildSummaryRow('Tax (${_selectedTaxRate}%)', '₹${_calculateTax().toStringAsFixed(2)}'),
                             const Divider(),
-                            _buildSummaryRow('Total', '\$${_calculateTotal().toStringAsFixed(2)}', isTotal: true),
+                            _buildSummaryRow('Total', '₹${_calculateTotal().toStringAsFixed(2)}', isTotal: true),
                           ],
                         ),
                       ),
@@ -404,7 +406,6 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Column(
@@ -431,6 +432,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
               IconButton(
                 onPressed: () => _removeItem(index),
                 icon: const Icon(Icons.delete, color: Colors.red),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               ),
             ],
           ),
@@ -449,26 +451,33 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                       ),
                     ),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
                           onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) - 1),
                           icon: const Icon(Icons.remove),
-                          constraints: const BoxConstraints(),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                           padding: EdgeInsets.zero,
+                          iconSize: 20,
                         ),
-                        Text(
-                          '${item['quantity']}',
-                          style: TextStyle(
-                            fontSize: AppTheme.fontSizeMd,
-                            fontWeight: AppTheme.fontWeightSemiBold,
-                            color: AppTheme.getTextColor(context),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 40),
+                          child: Text(
+                            '${item['quantity']}',
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeMd,
+                              fontWeight: AppTheme.fontWeightSemiBold,
+                              color: AppTheme.getTextColor(context),
+                            ),
+                            textAlign: TextAlign.center,
                           ),
                         ),
                         IconButton(
                           onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) + 1),
                           icon: const Icon(Icons.add),
-                          constraints: const BoxConstraints(),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                           padding: EdgeInsets.zero,
+                          iconSize: 20,
                         ),
                       ],
                     ),
@@ -477,7 +486,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
               ),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
                       'Price',
@@ -487,7 +496,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                       ),
                     ),
                     Text(
-                      '\$${item['price'].toStringAsFixed(2)}',
+                      '₹${item['price'].toStringAsFixed(2)}',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeMd,
                         fontWeight: AppTheme.fontWeightSemiBold,
@@ -509,7 +518,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                       ),
                     ),
                     Text(
-                      '\$${item['total'].toStringAsFixed(2)}',
+                      '₹${item['total'].toStringAsFixed(2)}',
                       style: const TextStyle(
                         fontSize: AppTheme.fontSizeLg,
                         fontWeight: AppTheme.fontWeightBold,
