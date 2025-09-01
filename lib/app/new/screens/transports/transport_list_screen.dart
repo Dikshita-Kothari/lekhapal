@@ -163,7 +163,7 @@ class _TransportListScreenState extends State<TransportListScreen>
                     children: [
                       // Search Bar
                       AppSearchInput(
-                        hintText: 'Search transports...',
+                        hint: 'Search transports...',
                         onChanged: (value) {
                           setState(() {
                             _searchQuery = value;
@@ -224,8 +224,7 @@ class _TransportListScreenState extends State<TransportListScreen>
                   child: _filteredTransports.isEmpty
                       ? const EmptyState(
                           icon: '🚚',
-                          title: 'No Transports Found',
-                          subtitle: 'Add your first transport to get started',
+                          message: 'No Transports Found\nAdd your first transport to get started',
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(
@@ -238,7 +237,7 @@ class _TransportListScreenState extends State<TransportListScreen>
                               padding: const EdgeInsets.only(
                                 bottom: AppTheme.spacingMd,
                               ),
-                              child: AppListItem(
+                              child: ListItem(
                                 title: transport['name'],
                                 subtitle: transport['contact'],
                                 trailing: StatusChip(

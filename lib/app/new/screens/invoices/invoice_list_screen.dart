@@ -192,7 +192,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                     children: [
                       // Search Bar
                       AppSearchInput(
-                        hintText: 'Search invoices...',
+                        hint: 'Search invoices...',
                         onChanged: (value) {
                           setState(() {
                             _searchQuery = value;
@@ -255,8 +255,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                   child: _filteredInvoices.isEmpty
                       ? const EmptyState(
                           icon: '📄',
-                          title: 'No Invoices Found',
-                          subtitle: 'Create your first invoice to get started',
+                          message: 'No Invoices Found\nCreate your first invoice to get started',
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(
@@ -269,7 +268,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                               padding: const EdgeInsets.only(
                                 bottom: AppTheme.spacingMd,
                               ),
-                              child: AppListItem(
+                              child: ListItem(
                                 title: invoice['id'],
                                 subtitle: '${invoice['clientName']} • ₹${invoice['amount'].toStringAsFixed(0)}',
                                 trailing: Container(

@@ -178,7 +178,7 @@ class _ItemListScreenState extends State<ItemListScreen>
                     children: [
                       // Search Bar
                       AppSearchInput(
-                        hintText: 'Search items...',
+                        hint: 'Search items...',
                         onChanged: (value) {
                           setState(() {
                             _searchQuery = value;
@@ -240,8 +240,7 @@ class _ItemListScreenState extends State<ItemListScreen>
                   child: _filteredItems.isEmpty
                       ? const EmptyState(
                           icon: '📦',
-                          title: 'No Items Found',
-                          subtitle: 'Add your first item to get started',
+                          message: 'No Items Found\nAdd your first item to get started',
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(
@@ -254,7 +253,7 @@ class _ItemListScreenState extends State<ItemListScreen>
                               padding: const EdgeInsets.only(
                                 bottom: AppTheme.spacingMd,
                               ),
-                              child: AppListItem(
+                              child: ListItem(
                                 title: item['name'],
                                 subtitle: '₹${item['price'].toStringAsFixed(0)} • ${item['category']}',
                                 trailing: StatusChip(
