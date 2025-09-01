@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../theme/app_theme.dart';
+
+class AppInput extends StatefulWidget {
+  final String label;
+  final String? hint;
+  final String? value;
+  final ValueChanged<String>? onChanged;
+  final TextInputType keyboardType;
+  final bool obscureText;
+  final bool enabled;
+  final String? Function(String?)? validator;
+  final TextEditingController? controller;
+  final Widget? suffixIcon;
+  final Widget? prefixIcon;
+  final int maxLines;
+  final List<TextInputFormatter>? inputFormatters;
+
+  const AppInput({
+    Key? key,
+    required this.label,
+    this.hint,
+    this.value,
+    this.onChanged,
+    this.keyboardType = TextInputType.text,
+    this.obscureText = false,
+    this.enabled = true,
+    this.validator,
+    this.controller,
+    this.suffixIcon,
+    this.prefixIcon,
+    this.maxLines = 1,
+    this.inputFormatters,
+  }) : super(key: key);
+
+  @override
+  State<AppInput> createState() => _AppInputState();
+}
+
+class _AppInputState extends State<AppInput> {
+  late TextEditingController _controller;
+  late FocusNode _focusNode;
+  bool _isFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = widget.controller ?? TextEditingController(text: widget.value);
+    _focusNode = FocusNode();
+    _focusNode.addListener(() {
+      setState(() {
+        _isFocused = _focusNode.hasFocus;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeMd,
+            fontWeight: AppTheme.fontWeightSemiBold,
+            color: AppTheme.getTextColor(context),
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingSm),
+        AnimatedContainer(
+          duration: AppTheme.animationDurationFast,
+          transform: Matrix4.translationValues(0, _isFocused ? -2 : 0, 0),
+          child: TextFormField(
+            controller: _controller,
+            focusNode: _focusNode,
+            onChanged: widget.onChanged,
+            keyboardType: widget.keyboardType,
+            obscureText: widget.obscureText,
+            enabled: widget.enabled,
+            validator: widget.validator,
+            maxLines: widget.maxLines,
+            inputFormatters: widget.inputFormatters,
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeMd,
+              color: AppTheme.getTextColor(context),
+            ),
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              prefixIcon: widget.prefixIcon,
+              suffixIcon: widget.suffixIcon,
+              filled: true,
+              fillColor: Theme.of(context).brightness == Brightness.light
+                  ? AppTheme.lightBgColor
+                  : AppTheme.darkBgColor,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: BorderSide(color: AppTheme.getBorderColor(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: BorderSide(color: AppTheme.getBorderColor(context)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: const BorderSide(color: AppTheme.primaryStart, width: 2),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: const BorderSide(color: AppTheme.statusOverdueText),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: const BorderSide(color: AppTheme.statusOverdueText, width: 2),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spacingLg,
+                vertical: AppTheme.spacingMd,
+              ),
+              hintStyle: TextStyle(
+                color: AppTheme.getSecondaryTextColor(context),
+                fontSize: AppTheme.fontSizeMd,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class AppSearchInput extends StatefulWidget {
+  final String hint;
+  final ValueChanged<String>? onChanged;
+  final TextEditingController? controller;
+
+  const AppSearchInput({
+    Key? key,
+    this.hint = 'Search...',
+    this.onChanged,
+    this.controller,
+  }) : super(key: key);
+
+  @override
+  State<AppSearchInput> createState() => _AppSearchInputState();
+}
+
+class _AppSearchInputState extends State<AppSearchInput> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = widget.controller ?? TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.getCardColor(context),
+        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+        border: Border.all(color: AppTheme.getBorderColor(context)),
+        boxShadow: [AppTheme.getShadow(context)],
+      ),
+      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      child: TextField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        style: TextStyle(
+          fontSize: AppTheme.fontSizeMd,
+          color: AppTheme.getTextColor(context),
+        ),
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          prefixIcon: Icon(
+            Icons.search,
+            color: AppTheme.getSecondaryTextColor(context),
+            size: AppTheme.iconSizeMedium,
+          ),
+          suffixIcon: _controller.text.isNotEmpty
+              ? IconButton(
+                  icon: Icon(
+                    Icons.clear,
+                    color: AppTheme.getSecondaryTextColor(context),
+                    size: AppTheme.iconSizeMedium,
+                  ),
+                  onPressed: () {
+                    _controller.clear();
+                    widget.onChanged?.call('');
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: Theme.of(context).brightness == Brightness.light
+              ? AppTheme.lightBgColor
+              : AppTheme.darkBgColor,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+            borderSide: BorderSide(color: AppTheme.getBorderColor(context)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+            borderSide: BorderSide(color: AppTheme.getBorderColor(context)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+            borderSide: const BorderSide(color: AppTheme.primaryStart),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spacingLg,
+            vertical: AppTheme.spacingMd,
+          ),
+          hintStyle: TextStyle(
+            color: AppTheme.getSecondaryTextColor(context),
+            fontSize: AppTheme.fontSizeMd,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppDropdown<T> extends StatelessWidget {
+  final String label;
+  final T? value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?>? onChanged;
+  final String? hint;
+
+  const AppDropdown({
+    Key? key,
+    required this.label,
+    this.value,
+    required this.items,
+    this.onChanged,
+    this.hint,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeMd,
+            fontWeight: AppTheme.fontWeightSemiBold,
+            color: AppTheme.getTextColor(context),
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingSm),
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.light
+                ? AppTheme.lightBgColor
+                : AppTheme.darkBgColor,
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+            border: Border.all(color: AppTheme.getBorderColor(context)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingLg),
+          child: DropdownButtonFormField<T>(
+            value: value,
+            items: items,
+            onChanged: onChanged,
+            hint: hint != null
+                ? Text(
+                    hint!,
+                    style: TextStyle(
+                      color: AppTheme.getSecondaryTextColor(context),
+                      fontSize: AppTheme.fontSizeMd,
+                    ),
+                  )
+                : null,
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeMd,
+              color: AppTheme.getTextColor(context),
+            ),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: AppTheme.spacingMd),
+            ),
+            dropdownColor: AppTheme.getCardColor(context),
+            icon: Icon(
+              Icons.keyboard_arrow_down,
+              color: AppTheme.getSecondaryTextColor(context),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

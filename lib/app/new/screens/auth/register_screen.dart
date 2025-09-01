@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+import '../../components/app_button.dart';
+import '../../components/app_input.dart';
+import '../../theme/app_theme.dart';
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({Key? key}) : super(key: key);
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen>
+    with SingleTickerProviderStateMixin {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _companyController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _isLoading = false;
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.0, 0.8, curve: Curves.easeOut),
+    ));
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.3),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.2, 1.0, curve: Curves.easeOut),
+    ));
+    _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _nameController.dispose();
+    _emailController.dispose();
+    _companyController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _handleRegister() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+      });
+
+      // Simulate registration delay
+      await Future.delayed(const Duration(seconds: 2));
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      // Navigate to dashboard
+      Navigator.pushReplacementNamed(context, '/dashboard');
+    }
+  }
+
+  void _navigateToLogin() {
+    Navigator.pushReplacementNamed(context, '/login');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppTheme.spacingXl),
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Card(
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.borderRadiusXLarge),
+                      side: BorderSide(color: AppTheme.getBorderColor(context)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.spacingHuge),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Logo
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: const BoxDecoration(
+                                gradient: AppTheme.primaryGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Center(
+                                child: Text(
+                                  '📄',
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontSizeHuge,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXxxl),
+                            
+                            // Title
+                            Text(
+                              'Create Account',
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeXxxl,
+                                fontWeight: AppTheme.fontWeightBold,
+                                color: AppTheme.getTextColor(context),
+                              ),
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingSm),
+                            
+                            // Subtitle
+                            Text(
+                              'Join us to start invoicing',
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeMd,
+                                color: AppTheme.getSecondaryTextColor(context),
+                              ),
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXxxl),
+                            
+                            // Full Name input
+                            AppInput(
+                              label: 'Full Name',
+                              hint: 'Enter your full name',
+                              controller: _nameController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your full name';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXl),
+                            
+                            // Email input
+                            AppInput(
+                              label: 'Email',
+                              hint: 'Enter your email',
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your email';
+                                }
+                                if (!value.contains('@')) {
+                                  return 'Please enter a valid email';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXl),
+                            
+                            // Company input
+                            AppInput(
+                              label: 'Company',
+                              hint: 'Enter company name',
+                              controller: _companyController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your company name';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXl),
+                            
+                            // Password input
+                            AppInput(
+                              label: 'Password',
+                              hint: 'Create a password',
+                              controller: _passwordController,
+                              obscureText: true,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a password';
+                                }
+                                if (value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXl),
+                            
+                            // Confirm Password input
+                            AppInput(
+                              label: 'Confirm Password',
+                              hint: 'Confirm your password',
+                              controller: _confirmPasswordController,
+                              obscureText: true,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please confirm your password';
+                                }
+                                if (value != _passwordController.text) {
+                                  return 'Passwords do not match';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXxxl),
+                            
+                            // Create Account button
+                            AppButton(
+                              text: 'Create Account',
+                              onPressed: _handleRegister,
+                              isLoading: _isLoading,
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingXl),
+                            
+                            // Sign in link
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Already have an account? ',
+                                  style: TextStyle(
+                                    color: AppTheme.getSecondaryTextColor(context),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: _navigateToLogin,
+                                  child: const Text(
+                                    'Sign In',
+                                    style: TextStyle(
+                                      color: AppTheme.primaryStart,
+                                      fontWeight: AppTheme.fontWeightSemiBold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
