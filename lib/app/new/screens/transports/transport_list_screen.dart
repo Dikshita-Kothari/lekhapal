@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import '../../components/app_header.dart';
+import '../../components/app_input.dart';
+import '../../components/list_item.dart';
+import '../../components/floating_action_button.dart';
+import '../../theme/app_theme.dart';
+import '../../providers/theme_provider.dart';
+
+class TransportListScreen extends StatefulWidget {
+  const TransportListScreen({Key? key}) : super(key: key);
+
+  @override
+  State<TransportListScreen> createState() => _TransportListScreenState();
+}
+
+class _TransportListScreenState extends State<TransportListScreen>
+    with TickerProviderStateMixin {
+  String _searchQuery = '';
+  String _selectedFilter = '';
+  String _sortOrder = 'name';
+  late AnimationController _fabAnimationController;
+  late Animation<double> _fabScaleAnimation;
+
+  // Sample data - replace with actual data from your backend
+  final List<Map<String, dynamic>> _transports = [
+    {
+      'id': '1',
+      'name': 'Blue Dart Express',
+      'contact': '+91 9876543210',
+      'email': 'contact@bluedart.com',
+      'address': 'Mumbai, Maharashtra',
+      'status': 'active',
+      'createdAt': '2024-01-15',
+    },
+    {
+      'id': '2',
+      'name': 'DTDC Courier',
+      'contact': '+91 9876543211',
+      'email': 'info@dtdc.com',
+      'address': 'Delhi, NCR',
+      'status': 'active',
+      'createdAt': '2024-01-20',
+    },
+    {
+      'id': '3',
+      'name': 'FedEx India',
+      'contact': '+91 9876543212',
+      'email': 'support@fedex.in',
+      'address': 'Bangalore, Karnataka',
+      'status': 'inactive',
+      'createdAt': '2024-01-25',
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _fabAnimationController = AnimationController(
+      duration: AppTheme.animationDurationMedium,
+      vsync: this,
+    );
+    _fabScaleAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _fabAnimationController,
+      curve: Curves.elasticOut,
+    ));
+    _fabAnimationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _fabAnimationController.dispose();
+    super.dispose();
+  }
+
+  void _toggleTheme() {
+    final themeProvider = ThemeProvider.of(context);
+    if (themeProvider != null) {
+      themeProvider.toggleTheme();
+    }
+  }
+
+  void _navigateToAddTransport() {
+    Navigator.of(context).pushNamed('/add-transport');
+  }
+
+  void _navigateToTransportDetails(Map<String, dynamic> transport) {
+    Navigator.of(context).pushNamed('/transport-details', arguments: transport);
+  }
+
+  void _navigateToProfile() {
+    Navigator.of(context).pushNamed('/profile');
+  }
+
+  void _logout() {
+    Navigator.of(context).pushReplacementNamed('/login');
+  }
+
+  List<Map<String, dynamic>> get _filteredTransports {
+    var filtered = _transports.where((transport) {
+      final matchesSearch = transport['name']
+          .toString()
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase()) ||
+          transport['contact']
+              .toString()
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase()) ||
+          transport['email']
+              .toString()
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase());
+
+      final matchesFilter = _selectedFilter.isEmpty ||
+          transport['status'] == _selectedFilter;
+
+      return matchesSearch && matchesFilter;
+    }).toList();
+
+    // Sort the results
+    filtered.sort((a, b) {
+      switch (_sortOrder) {
+        case 'name':
+          return a['name'].compareTo(b['name']);
+        case 'date':
+          return b['createdAt'].compareTo(a['createdAt']);
+        case 'status':
+          return a['status'].compareTo(b['status']);
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                // Header
+                AppHeader(
+                  title: 'Transports',
+                  showBackButton: true,
+                  isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+                  onThemeToggle: _toggleTheme,
+                  onProfilePressed: _navigateToProfile,
+                  showLogout: true,
+                  onLogoutPressed: _logout,
+                ),
+
+                // Search and Filter Section
+                Padding(
+                  padding: const EdgeInsets.all(AppTheme.spacingLg),
+                  child: Column(
+                    children: [
+                      // Search Bar
+                      AppSearchInput(
+                        hintText: 'Search transports...',
+                        onChanged: (value) {
+                          setState(() {
+                            _searchQuery = value;
+                          });
+                        },
+                      ),
+
+                      const SizedBox(height: AppTheme.spacingMd),
+
+                      // Filter and Sort Row
+                      Row(
+                        children: [
+                          // Filter Dropdown
+                          Expanded(
+                            child: AppDropdown<String>(
+                              label: 'Filter by Status',
+                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                              items: const [
+                                DropdownMenuItem<String>(value: '', child: Text('All Status')),
+                                DropdownMenuItem<String>(value: 'active', child: Text('Active')),
+                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive')),
+                              ],
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedFilter = value ?? '';
+                                });
+                              },
+                            ),
+                          ),
+
+                          const SizedBox(width: AppTheme.spacingMd),
+
+                          // Sort Dropdown
+                          Expanded(
+                            child: AppDropdown<String>(
+                              label: 'Sort by',
+                              value: _sortOrder,
+                              items: const [
+                                DropdownMenuItem<String>(value: 'name', child: Text('Name')),
+                                DropdownMenuItem<String>(value: 'date', child: Text('Date Created')),
+                                DropdownMenuItem<String>(value: 'status', child: Text('Status')),
+                              ],
+                              onChanged: (value) {
+                                setState(() {
+                                  _sortOrder = value ?? 'name';
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Transport List
+                Expanded(
+                  child: _filteredTransports.isEmpty
+                      ? const EmptyState(
+                          icon: '🚚',
+                          title: 'No Transports Found',
+                          subtitle: 'Add your first transport to get started',
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.spacingLg,
+                          ),
+                          itemCount: _filteredTransports.length,
+                          itemBuilder: (context, index) {
+                            final transport = _filteredTransports[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppTheme.spacingMd,
+                              ),
+                              child: AppListItem(
+                                title: transport['name'],
+                                subtitle: transport['contact'],
+                                trailing: StatusChip(
+                                  status: transport['status'],
+                                  isActive: transport['status'] == 'active',
+                                ),
+                                onTap: () => _navigateToTransportDetails(transport),
+                                leading: Container(
+                                  width: 50,
+                                  height: 50,
+                                  decoration: BoxDecoration(
+                                    gradient: AppTheme.secondaryGradient,
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.borderRadiusMedium,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.local_shipping,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+
+          // FAB
+          Positioned(
+            bottom: AppTheme.fabPositionBottom,
+            right: AppTheme.fabPositionRight,
+            child: ScaleTransition(
+              scale: _fabScaleAnimation,
+              child: AppFloatingActionButton(
+                onPressed: _navigateToAddTransport,
+                icon: '+',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

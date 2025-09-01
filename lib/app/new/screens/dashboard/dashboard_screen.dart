@@ -84,7 +84,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _navigateToTaxSettings() {
-    Navigator.pushNamed(context, '/tax-settings');
+    Navigator.pushNamed(context, '/taxSettings');
   }
 
   @override

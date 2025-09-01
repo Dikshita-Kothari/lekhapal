@@ -18,6 +18,9 @@ import 'screens/details/transport_details_screen.dart';
 import 'screens/details/item_details_screen.dart';
 import 'screens/invoices/create_invoice_screen.dart';
 import 'screens/invoices/view_invoice_screen.dart';
+import 'screens/invoices/invoice_list_screen.dart';
+import 'screens/transports/transport_list_screen.dart';
+import 'screens/items/item_list_screen.dart';
 
 class InvoiceApp extends StatefulWidget {
   const InvoiceApp({Key? key}) : super(key: key);
@@ -53,6 +56,9 @@ class _InvoiceAppState extends State<InvoiceApp> {
               '/register': (context) => const RegisterScreen(),
               '/dashboard': (context) => const DashboardScreen(),
               '/clients': (context) => const ClientListScreen(),
+              '/transports': (context) => const TransportListScreen(),
+              '/items': (context) => const ItemListScreen(),
+              '/invoices': (context) => const InvoiceListScreen(),
               '/profile': (context) => const ProfileScreen(),
               '/analytics': (context) => const AnalyticsScreen(),
               '/taxSettings': (context) => const TaxSettingsScreen(),
