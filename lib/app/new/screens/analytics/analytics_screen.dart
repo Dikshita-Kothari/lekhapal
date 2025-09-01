@@ -214,36 +214,51 @@ class _KPICard extends StatelessWidget {
       padding: const EdgeInsets.all(AppTheme.spacingXl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          ShaderMask(
-            shaderCallback: (bounds) => AppTheme.primaryGradient.createShader(bounds),
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: AppTheme.fontSizeXxxl,
-                fontWeight: AppTheme.fontWeightBold,
-                color: Colors.white,
+          Flexible(
+            child: ShaderMask(
+              shaderCallback: (bounds) => AppTheme.primaryGradient.createShader(bounds),
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeXxxl,
+                  fontWeight: AppTheme.fontWeightBold,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
               ),
             ),
           ),
           const SizedBox(height: AppTheme.spacingXs),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeXs,
-              color: AppTheme.getSecondaryTextColor(context),
-              fontWeight: AppTheme.fontWeightMedium,
-              letterSpacing: 0.5,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeXs,
+                color: AppTheme.getSecondaryTextColor(context),
+                fontWeight: AppTheme.fontWeightMedium,
+                letterSpacing: 0.5,
+              ),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
             ),
-            textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppTheme.spacingXs),
-          Text(
-            trend,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeSm,
-              color: trendColor,
-              fontWeight: AppTheme.fontWeightMedium,
+          Flexible(
+            child: Text(
+              trend,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeSm,
+                color: trendColor,
+                fontWeight: AppTheme.fontWeightMedium,
+              ),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
             ),
           ),
         ],
