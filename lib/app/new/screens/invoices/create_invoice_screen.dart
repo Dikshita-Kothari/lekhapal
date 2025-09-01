@@ -275,7 +275,6 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       Container(
-                        width: double.infinity,
                         padding: const EdgeInsets.all(AppTheme.spacingLg),
                         decoration: BoxDecoration(
                           color: AppTheme.getCardColor(context),
@@ -333,7 +332,6 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       Container(
-                        width: double.infinity,
                         padding: const EdgeInsets.all(AppTheme.spacingLg),
                         decoration: BoxDecoration(
                           color: AppTheme.getCardColor(context),
@@ -578,7 +576,6 @@ class _AddItemDialogState extends State<_AddItemDialog> {
     return AlertDialog(
       title: const Text('Add Item'),
       content: SizedBox(
-        width: double.maxFinite,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
