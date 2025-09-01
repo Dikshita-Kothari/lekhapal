@@ -49,11 +49,7 @@ class _InvoiceAppState extends State<InvoiceApp> {
             initialRoute: '/',
             routes: {
               '/': (context) => const SplashScreen(),
-              '/login': (context) => LoginScreen(onLoginSuccess: () {
-                Navigator.of(context).pushReplacementNamed('/dashboard');
-              }, onRegisterTap: () {
-                Navigator.of(context).pushNamed('/register');
-              }),
+              '/login': (context) => const LoginScreen(),
               '/register': (context) => const RegisterScreen(),
               '/dashboard': (context) => const DashboardScreen(),
               '/clients': (context) => const ClientListScreen(),
