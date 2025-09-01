@@ -3,6 +3,7 @@ import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/list_item.dart';
 import '../../components/floating_action_button.dart';
+import '../../components/status_chip.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
 
@@ -242,7 +243,6 @@ class _TransportListScreenState extends State<TransportListScreen>
                                 subtitle: transport['contact'],
                                 trailing: StatusChip(
                                   status: transport['status'],
-                                  isActive: transport['status'] == 'active',
                                 ),
                                 onTap: () => _navigateToTransportDetails(transport),
                                 leading: Container(

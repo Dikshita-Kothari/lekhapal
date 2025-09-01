@@ -8,6 +8,7 @@ class ListItem extends StatefulWidget {
   final String? status;
   final VoidCallback? onTap;
   final Widget? trailing;
+  final Widget? leading;
   final bool showBorder;
 
   const ListItem({
@@ -17,6 +18,7 @@ class ListItem extends StatefulWidget {
     this.status,
     this.onTap,
     this.trailing,
+    this.leading,
     this.showBorder = true,
   }) : super(key: key);
 
@@ -55,6 +57,10 @@ class _ListItemState extends State<ListItem> {
             ),
             child: Row(
               children: [
+                if (widget.leading != null) ...[
+                  widget.leading!,
+                  const SizedBox(width: AppTheme.spacingLg),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
