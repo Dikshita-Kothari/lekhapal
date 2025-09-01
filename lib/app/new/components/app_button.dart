@@ -11,6 +11,8 @@ class AppButton extends StatefulWidget {
   final bool fullWidth;
   final Widget? icon;
   final String? iconEmoji;
+  final Gradient? gradient;
+  final double? height;
 
   const AppButton({
     Key? key,
@@ -21,6 +23,8 @@ class AppButton extends StatefulWidget {
     this.fullWidth = true,
     this.icon,
     this.iconEmoji,
+    this.gradient,
+    this.height,
   }) : super(key: key);
 
   @override
@@ -55,6 +59,10 @@ class _AppButtonState extends State<AppButton>
   }
 
   LinearGradient _getGradient() {
+    if (widget.gradient != null) {
+      return widget.gradient as LinearGradient;
+    }
+    
     switch (widget.type) {
       case AppButtonType.primary:
         return AppTheme.primaryGradient;
@@ -81,7 +89,7 @@ class _AppButtonState extends State<AppButton>
             scale: _scaleAnimation.value,
             child: Container(
               width: widget.fullWidth ? double.infinity : null,
-              height: AppTheme.buttonHeightMedium,
+              height: widget.height ?? AppTheme.buttonHeightMedium,
               decoration: BoxDecoration(
                 gradient: widget.onPressed != null && !widget.isLoading
                     ? _getGradient()

@@ -203,9 +203,9 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                       AppDropdown<String>(
                         label: 'Client',
                         value: _selectedClient.isEmpty ? null : _selectedClient,
-                        items: _clients.map((client) => DropdownMenuItem(
-                          value: client['id'],
-                          child: Text(client['name']),
+                        items: _clients.map((client) => DropdownMenuItem<String>(
+                          value: client['id'] as String,
+                          child: Text(client['name'] as String),
                         )).toList(),
                         onChanged: (value) {
                           setState(() {
@@ -256,10 +256,10 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         label: 'Tax Rate',
                         value: _selectedTaxRate,
                         items: const [
-                          DropdownMenuItem(value: '0', child: Text('0% - Tax Exempt')),
-                          DropdownMenuItem(value: '5', child: Text('5% - Reduced Rate')),
-                          DropdownMenuItem(value: '10', child: Text('10% - Standard Rate')),
-                          DropdownMenuItem(value: '18', child: Text('18% - Higher Rate')),
+                          DropdownMenuItem<String>(value: '0', child: Text('0% - Tax Exempt')),
+                          DropdownMenuItem<String>(value: '5', child: Text('5% - Reduced Rate')),
+                          DropdownMenuItem<String>(value: '10', child: Text('10% - Standard Rate')),
+                          DropdownMenuItem<String>(value: '18', child: Text('18% - Higher Rate')),
                         ],
                         onChanged: (value) {
                           setState(() {
@@ -585,9 +585,9 @@ class _AddItemDialogState extends State<_AddItemDialog> {
             AppDropdown<String>(
               label: 'Select Item',
               value: _selectedItemId.isEmpty ? null : _selectedItemId,
-              items: widget.items.map((item) => DropdownMenuItem(
-                value: item['id'],
-                child: Text(item['name']),
+              items: widget.items.map((item) => DropdownMenuItem<String>(
+                value: item['id'] as String,
+                child: Text(item['name'] as String),
               )).toList(),
               onChanged: (value) {
                 setState(() {

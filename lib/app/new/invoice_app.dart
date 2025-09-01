@@ -48,32 +48,19 @@ class _InvoiceAppState extends State<InvoiceApp> {
             debugShowCheckedModeBanner: false,
             initialRoute: '/',
             routes: {
-              '/': (context) => SplashScreen(onInitializationComplete: () {
-                Navigator.of(context).pushReplacementNamed('/login');
-              }),
+              '/': (context) => const SplashScreen(),
               '/login': (context) => LoginScreen(onLoginSuccess: () {
                 Navigator.of(context).pushReplacementNamed('/dashboard');
               }, onRegisterTap: () {
                 Navigator.of(context).pushNamed('/register');
               }),
-              '/register': (context) => RegisterScreen(onRegisterSuccess: () {
-                Navigator.of(context).pushReplacementNamed('/dashboard');
-              }, onLoginTap: () {
-                Navigator.of(context).pop();
-              }),
-              '/dashboard': (context) => DashboardScreen(
-                onToggleTheme: _toggleTheme,
-                onViewProfile: () => Navigator.of(context).pushNamed('/profile'),
-                onLogout: () => Navigator.of(context).pushReplacementNamed('/login'),
-                onNavigateToClients: () => Navigator.of(context).pushNamed('/clients'),
-                onNavigateToAnalytics: () => Navigator.of(context).pushNamed('/analytics'),
-                onNavigateToTaxSettings: () => Navigator.of(context).pushNamed('/taxSettings'),
-              ),
-              '/clients': (context) => ClientListScreen(onBack: () => Navigator.of(context).pop()),
-              '/profile': (context) => ProfileScreen(onBack: () => Navigator.of(context).pop(), onLogout: () => Navigator.of(context).pushReplacementNamed('/login')),
-              '/analytics': (context) => AnalyticsScreen(onBack: () => Navigator.of(context).pop()),
-              '/taxSettings': (context) => TaxSettingsScreen(onBack: () => Navigator.of(context).pop()),
-              '/createInvoice': (context) => CreateInvoiceScreen(),
+              '/register': (context) => const RegisterScreen(),
+              '/dashboard': (context) => const DashboardScreen(),
+              '/clients': (context) => const ClientListScreen(),
+              '/profile': (context) => const ProfileScreen(),
+              '/analytics': (context) => const AnalyticsScreen(),
+              '/taxSettings': (context) => const TaxSettingsScreen(),
+              '/createInvoice': (context) => const CreateInvoiceScreen(),
             },
             onGenerateRoute: (settings) {
               switch (settings.name) {
@@ -147,9 +134,7 @@ class _InvoiceAppState extends State<InvoiceApp> {
                   );
                 default:
                   return MaterialPageRoute(
-                    builder: (context) => SplashScreen(onInitializationComplete: () {
-                      Navigator.of(context).pushReplacementNamed('/login');
-                    }),
+                    builder: (context) => const SplashScreen(),
                   );
               }
             },
