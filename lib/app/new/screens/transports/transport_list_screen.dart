@@ -183,9 +183,9 @@ class _TransportListScreenState extends State<TransportListScreen>
                               label: 'Filter by Status',
                               value: _selectedFilter.isEmpty ? null : _selectedFilter,
                               items: const [
-                                DropdownMenuItem<String>(value: '', child: Text('All Status')),
-                                DropdownMenuItem<String>(value: 'active', child: Text('Active')),
-                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive')),
+                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
                               ],
                               onChanged: (value) {
                                 setState(() {
@@ -203,9 +203,9 @@ class _TransportListScreenState extends State<TransportListScreen>
                               label: 'Sort by',
                               value: _sortOrder,
                               items: const [
-                                DropdownMenuItem<String>(value: 'name', child: Text('Name')),
-                                DropdownMenuItem<String>(value: 'date', child: Text('Date Created')),
-                                DropdownMenuItem<String>(value: 'status', child: Text('Status')),
+                                DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
                               ],
                               onChanged: (value) {
                                 setState(() {

@@ -211,10 +211,10 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                               label: 'Filter by Status',
                               value: _selectedFilter.isEmpty ? null : _selectedFilter,
                               items: const [
-                                DropdownMenuItem<String>(value: '', child: Text('All Status')),
-                                DropdownMenuItem<String>(value: 'paid', child: Text('Paid')),
-                                DropdownMenuItem<String>(value: 'pending', child: Text('Pending')),
-                                DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue')),
+                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'pending', child: Text('Pending', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue', overflow: TextOverflow.ellipsis)),
                               ],
                               onChanged: (value) {
                                 setState(() {
@@ -232,10 +232,10 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                               label: 'Sort by',
                               value: _sortOrder,
                               items: const [
-                                DropdownMenuItem<String>(value: 'date', child: Text('Date')),
-                                DropdownMenuItem<String>(value: 'amount', child: Text('Amount')),
-                                DropdownMenuItem<String>(value: 'client', child: Text('Client')),
-                                DropdownMenuItem<String>(value: 'status', child: Text('Status')),
+                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'amount', child: Text('Amount', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'client', child: Text('Client', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
                               ],
                               onChanged: (value) {
                                 setState(() {

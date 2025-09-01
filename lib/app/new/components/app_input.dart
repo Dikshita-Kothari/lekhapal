@@ -270,6 +270,7 @@ class AppDropdown<T> extends StatelessWidget {
         ),
         const SizedBox(height: AppTheme.spacingSm),
         Container(
+          constraints: const BoxConstraints(minHeight: 50),
           decoration: BoxDecoration(
             color: Theme.of(context).brightness == Brightness.light
                 ? AppTheme.lightBgColor
@@ -277,7 +278,7 @@ class AppDropdown<T> extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
             border: Border.all(color: AppTheme.getBorderColor(context)),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingLg),
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingMd),
           child: DropdownButtonFormField<T>(
             value: value,
             items: items,
@@ -289,11 +290,13 @@ class AppDropdown<T> extends StatelessWidget {
                       color: AppTheme.getSecondaryTextColor(context),
                       fontSize: AppTheme.fontSizeMd,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   )
                 : null,
             style: TextStyle(
               fontSize: AppTheme.fontSizeMd,
               color: AppTheme.getTextColor(context),
+              overflow: TextOverflow.ellipsis,
             ),
             decoration: const InputDecoration(
               border: InputBorder.none,
@@ -304,6 +307,8 @@ class AppDropdown<T> extends StatelessWidget {
               Icons.keyboard_arrow_down,
               color: AppTheme.getSecondaryTextColor(context),
             ),
+            isExpanded: true,
+            menuMaxHeight: 200,
           ),
         ),
       ],
