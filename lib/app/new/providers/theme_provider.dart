@@ -1,23 +1,55 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
-class ThemeProvider extends InheritedWidget {
-  final bool isDarkMode;
-  final VoidCallback toggleTheme;
+class ThemeProvider extends ChangeNotifier {
+  bool _isDarkMode = false;
 
-  const ThemeProvider({
+  bool get isDarkMode => _isDarkMode;
+
+  void toggleTheme() {
+    _isDarkMode = !_isDarkMode;
+    notifyListeners();
+  }
+
+  void setTheme(bool isDark) {
+    _isDarkMode = isDark;
+    notifyListeners();
+  }
+
+  static ThemeProvider? of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<_ThemeProviderInherited>()?.provider;
+  }
+}
+
+class _ThemeProviderInherited extends InheritedWidget {
+  final ThemeProvider provider;
+
+  const _ThemeProviderInherited({
     Key? key,
-    required this.isDarkMode,
-    required this.toggleTheme,
+    required this.provider,
     required Widget child,
   }) : super(key: key, child: child);
 
-  static ThemeProvider? of(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<ThemeProvider>();
+  @override
+  bool updateShouldNotify(_ThemeProviderInherited oldWidget) {
+    return provider != oldWidget.provider;
   }
+}
+
+class ThemeProviderWidget extends StatelessWidget {
+  final Widget child;
+  final ThemeProvider provider;
+
+  const ThemeProviderWidget({
+    Key? key,
+    required this.child,
+    required this.provider,
+  }) : super(key: key);
 
   @override
-  bool updateShouldNotify(ThemeProvider oldWidget) {
-    return isDarkMode != oldWidget.isDarkMode;
+  Widget build(BuildContext context) {
+    return _ThemeProviderInherited(
+      provider: provider,
+      child: child,
+    );
   }
 }

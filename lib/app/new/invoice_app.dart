@@ -9,6 +9,15 @@ import 'screens/clients/client_list_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/analytics/analytics_screen.dart';
 import 'screens/tax_settings/tax_settings_screen.dart';
+import 'screens/forms/add_client_form.dart';
+import 'screens/forms/add_transport_form.dart';
+import 'screens/forms/add_item_form.dart';
+import 'screens/forms/add_tax_rate_form.dart';
+import 'screens/details/client_details_screen.dart';
+import 'screens/details/transport_details_screen.dart';
+import 'screens/details/item_details_screen.dart';
+import 'screens/invoices/create_invoice_screen.dart';
+import 'screens/invoices/view_invoice_screen.dart';
 
 class InvoiceApp extends StatefulWidget {
   const InvoiceApp({Key? key}) : super(key: key);
@@ -18,60 +27,133 @@ class InvoiceApp extends StatefulWidget {
 }
 
 class _InvoiceAppState extends State<InvoiceApp> {
-  bool _isDarkMode = false;
+  final ThemeProvider _themeProvider = ThemeProvider();
 
   void _toggleTheme() {
-    setState(() {
-      _isDarkMode = !_isDarkMode;
-    });
+    _themeProvider.toggleTheme();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ThemeProvider(
-      isDarkMode: _isDarkMode,
-      toggleTheme: _toggleTheme,
-      child: MaterialApp(
-        title: 'Invoice Generator',
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-        debugShowCheckedModeBanner: false,
-        initialRoute: '/',
-        routes: {
-          '/': (context) => const SplashScreen(),
-          '/login': (context) => const LoginScreen(),
-          '/register': (context) => const RegisterScreen(),
-          '/dashboard': (context) => const DashboardScreen(),
-          '/clients': (context) => const ClientListScreen(),
-          '/profile': (context) => const ProfileScreen(),
-          '/analytics': (context) => const AnalyticsScreen(),
-          '/tax-settings': (context) => const TaxSettingsScreen(),
-        },
-        onGenerateRoute: (settings) {
-          // Handle dynamic routes and unknown routes
-          switch (settings.name) {
-            case '/client-details':
-              final args = settings.arguments as Map<String, dynamic>?;
-              return MaterialPageRoute(
-                builder: (context) => const ProfileScreen(), // Placeholder
-                settings: settings,
-              );
-            case '/add-client':
-              return MaterialPageRoute(
-                builder: (context) => const ProfileScreen(), // Placeholder
-                settings: settings,
-              );
-            case '/add-tax-rate':
-              return MaterialPageRoute(
-                builder: (context) => const ProfileScreen(), // Placeholder
-                settings: settings,
-              );
-            default:
-              return MaterialPageRoute(
-                builder: (context) => const SplashScreen(),
-              );
-          }
+    return ThemeProviderWidget(
+      provider: _themeProvider,
+      child: AnimatedBuilder(
+        animation: _themeProvider,
+        builder: (context, child) {
+          return MaterialApp(
+            title: 'Invoice Generator',
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: _themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            debugShowCheckedModeBanner: false,
+            initialRoute: '/',
+            routes: {
+              '/': (context) => SplashScreen(onInitializationComplete: () {
+                Navigator.of(context).pushReplacementNamed('/login');
+              }),
+              '/login': (context) => LoginScreen(onLoginSuccess: () {
+                Navigator.of(context).pushReplacementNamed('/dashboard');
+              }, onRegisterTap: () {
+                Navigator.of(context).pushNamed('/register');
+              }),
+              '/register': (context) => RegisterScreen(onRegisterSuccess: () {
+                Navigator.of(context).pushReplacementNamed('/dashboard');
+              }, onLoginTap: () {
+                Navigator.of(context).pop();
+              }),
+              '/dashboard': (context) => DashboardScreen(
+                onToggleTheme: _toggleTheme,
+                onViewProfile: () => Navigator.of(context).pushNamed('/profile'),
+                onLogout: () => Navigator.of(context).pushReplacementNamed('/login'),
+                onNavigateToClients: () => Navigator.of(context).pushNamed('/clients'),
+                onNavigateToAnalytics: () => Navigator.of(context).pushNamed('/analytics'),
+                onNavigateToTaxSettings: () => Navigator.of(context).pushNamed('/taxSettings'),
+              ),
+              '/clients': (context) => ClientListScreen(onBack: () => Navigator.of(context).pop()),
+              '/profile': (context) => ProfileScreen(onBack: () => Navigator.of(context).pop(), onLogout: () => Navigator.of(context).pushReplacementNamed('/login')),
+              '/analytics': (context) => AnalyticsScreen(onBack: () => Navigator.of(context).pop()),
+              '/taxSettings': (context) => TaxSettingsScreen(onBack: () => Navigator.of(context).pop()),
+              '/createInvoice': (context) => CreateInvoiceScreen(),
+            },
+            onGenerateRoute: (settings) {
+              switch (settings.name) {
+                case '/add-client':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => AddClientForm(
+                      client: args?['client'],
+                      isEdit: args?['isEdit'] ?? false,
+                    ),
+                    settings: settings,
+                  );
+                case '/add-transport':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => AddTransportForm(
+                      transport: args?['transport'],
+                      isEdit: args?['isEdit'] ?? false,
+                    ),
+                    settings: settings,
+                  );
+                case '/add-item':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => AddItemForm(
+                      item: args?['item'],
+                      isEdit: args?['isEdit'] ?? false,
+                    ),
+                    settings: settings,
+                  );
+                case '/add-tax-rate':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => AddTaxRateForm(
+                      taxRate: args?['taxRate'],
+                      isEdit: args?['isEdit'] ?? false,
+                    ),
+                    settings: settings,
+                  );
+                case '/client-details':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => ClientDetailsScreen(
+                      client: args ?? {},
+                    ),
+                    settings: settings,
+                  );
+                case '/transport-details':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => TransportDetailsScreen(
+                      transport: args ?? {},
+                    ),
+                    settings: settings,
+                  );
+                case '/item-details':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => ItemDetailsScreen(
+                      item: args ?? {},
+                    ),
+                    settings: settings,
+                  );
+                case '/view-invoice':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => ViewInvoiceScreen(
+                      invoice: args ?? {},
+                    ),
+                    settings: settings,
+                  );
+                default:
+                  return MaterialPageRoute(
+                    builder: (context) => SplashScreen(onInitializationComplete: () {
+                      Navigator.of(context).pushReplacementNamed('/login');
+                    }),
+                  );
+              }
+            },
+          );
         },
       ),
     );

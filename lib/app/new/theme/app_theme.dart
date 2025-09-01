@@ -156,8 +156,8 @@ class AppTheme {
 
   // FAB constants
   static const double fabSize = 60.0;
-  static const double fabPositionBottom = 30.0;
-  static const double fabPositionRight = 30.0;
+  static const double fabPositionBottom = 24.0;
+  static const double fabPositionRight = 24.0;
 
   // AppBar height
   static const double appBarHeight = 60.0;
