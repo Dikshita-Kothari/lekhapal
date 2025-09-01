@@ -441,7 +441,9 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
           const SizedBox(height: AppTheme.spacingMd),
           Row(
             children: [
-              Expanded(
+              // Quantity section - fixed width
+              SizedBox(
+                width: 100,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -458,16 +460,16 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         IconButton(
                           onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) - 1),
                           icon: const Icon(Icons.remove),
-                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                           padding: EdgeInsets.zero,
-                          iconSize: 20,
+                          iconSize: 16,
                         ),
                         Container(
-                          constraints: const BoxConstraints(minWidth: 40),
+                          constraints: const BoxConstraints(minWidth: 30),
                           child: Text(
                             '${item['quantity']}',
                             style: TextStyle(
-                              fontSize: AppTheme.fontSizeMd,
+                              fontSize: AppTheme.fontSizeSm,
                               fontWeight: AppTheme.fontWeightSemiBold,
                               color: AppTheme.getTextColor(context),
                             ),
@@ -477,16 +479,19 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         IconButton(
                           onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) + 1),
                           icon: const Icon(Icons.add),
-                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                           padding: EdgeInsets.zero,
-                          iconSize: 20,
+                          iconSize: 16,
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: AppTheme.spacingMd),
+              // Price section - flexible
               Expanded(
+                flex: 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -500,15 +505,19 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                     Text(
                       '₹${item['price'].toStringAsFixed(2)}',
                       style: TextStyle(
-                        fontSize: AppTheme.fontSizeMd,
+                        fontSize: AppTheme.fontSizeSm,
                         fontWeight: AppTheme.fontWeightSemiBold,
                         color: AppTheme.getTextColor(context),
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: AppTheme.spacingMd),
+              // Total section - flexible
               Expanded(
+                flex: 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -522,10 +531,11 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                     Text(
                       '₹${item['total'].toStringAsFixed(2)}',
                       style: const TextStyle(
-                        fontSize: AppTheme.fontSizeLg,
+                        fontSize: AppTheme.fontSizeMd,
                         fontWeight: AppTheme.fontWeightBold,
                         color: AppTheme.primaryStart,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
