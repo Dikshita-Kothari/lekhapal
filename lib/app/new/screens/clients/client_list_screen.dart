@@ -4,6 +4,7 @@ import '../../components/app_input.dart';
 import '../../components/list_item.dart';
 import '../../components/floating_action_button.dart';
 import '../../theme/app_theme.dart';
+import '../../providers/theme_provider.dart';
 
 class ClientListScreen extends StatefulWidget {
   const ClientListScreen({Key? key}) : super(key: key);
@@ -14,7 +15,6 @@ class ClientListScreen extends StatefulWidget {
 
 class _ClientListScreenState extends State<ClientListScreen>
     with TickerProviderStateMixin {
-  bool _isDarkMode = false;
   String _searchQuery = '';
   String _selectedFilter = '';
   String _sortOrder = 'name';
@@ -88,9 +88,10 @@ class _ClientListScreenState extends State<ClientListScreen>
   }
 
   void _toggleTheme() {
-    setState(() {
-      _isDarkMode = !_isDarkMode;
-    });
+    final themeProvider = ThemeProvider.of(context);
+    if (themeProvider != null) {
+      themeProvider.toggleTheme();
+    }
   }
 
   void _logout() {
@@ -151,7 +152,7 @@ class _ClientListScreenState extends State<ClientListScreen>
                 AppHeader(
                   title: 'Clients',
                   showBackButton: true,
-                  isDarkMode: _isDarkMode,
+                  isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
                   onThemeToggle: _toggleTheme,
                   onProfilePressed: _navigateToProfile,
                   showLogout: true,

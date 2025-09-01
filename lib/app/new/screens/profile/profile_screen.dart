@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/app_header.dart';
 import '../../components/app_button.dart';
 import '../../theme/app_theme.dart';
+import '../../providers/theme_provider.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -12,7 +13,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
-  bool _isDarkMode = false;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -51,9 +51,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _toggleTheme() {
-    setState(() {
-      _isDarkMode = !_isDarkMode;
-    });
+    final themeProvider = ThemeProvider.of(context);
+    if (themeProvider != null) {
+      themeProvider.toggleTheme();
+    }
   }
 
   void _logout() {
@@ -71,7 +72,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             AppHeader(
               title: 'Profile',
               showBackButton: true,
-              isDarkMode: _isDarkMode,
+              isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
               onThemeToggle: _toggleTheme,
             ),
             

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/app_header.dart';
 import '../../components/floating_action_button.dart';
 import '../../theme/app_theme.dart';
+import '../../providers/theme_provider.dart';
 
 class TaxSettingsScreen extends StatefulWidget {
   const TaxSettingsScreen({Key? key}) : super(key: key);
@@ -12,7 +13,6 @@ class TaxSettingsScreen extends StatefulWidget {
 
 class _TaxSettingsScreenState extends State<TaxSettingsScreen>
     with TickerProviderStateMixin {
-  bool _isDarkMode = false;
   late AnimationController _animationController;
   late AnimationController _fabController;
   late Animation<double> _fadeAnimation;
@@ -60,9 +60,10 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
   }
 
   void _toggleTheme() {
-    setState(() {
-      _isDarkMode = !_isDarkMode;
-    });
+    final themeProvider = ThemeProvider.of(context);
+    if (themeProvider != null) {
+      themeProvider.toggleTheme();
+    }
   }
 
   void _logout() {
@@ -90,7 +91,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                 AppHeader(
                   title: 'Tax Settings',
                   showBackButton: true,
-                  isDarkMode: _isDarkMode,
+                  isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
                   onThemeToggle: _toggleTheme,
                   onProfilePressed: _navigateToProfile,
                   showLogout: true,

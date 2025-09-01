@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/app_header.dart';
 import '../../components/dashboard_card.dart';
 import '../../theme/app_theme.dart';
+import '../../providers/theme_provider.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
@@ -12,7 +13,6 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen>
     with TickerProviderStateMixin {
-  bool _isDarkMode = false;
   late AnimationController _animationController;
   late List<Animation<Offset>> _cardAnimations;
 
@@ -49,9 +49,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _toggleTheme() {
-    setState(() {
-      _isDarkMode = !_isDarkMode;
-    });
+    final themeProvider = ThemeProvider.of(context);
+    if (themeProvider != null) {
+      themeProvider.toggleTheme();
+    }
   }
 
   void _logout() {
@@ -96,7 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             // Header
             AppHeader(
               title: 'Dashboard',
-              isDarkMode: _isDarkMode,
+              isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
               onThemeToggle: _toggleTheme,
               onProfilePressed: _navigateToProfile,
               showLogout: true,
