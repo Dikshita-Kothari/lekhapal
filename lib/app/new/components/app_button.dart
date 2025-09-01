@@ -20,7 +20,7 @@ class AppButton extends StatefulWidget {
     this.onPressed,
     this.type = AppButtonType.primary,
     this.isLoading = false,
-    this.fullWidth = true,
+    this.fullWidth = false,
     this.icon,
     this.iconEmoji,
     this.gradient,
@@ -88,7 +88,7 @@ class _AppButtonState extends State<AppButton>
           return Transform.scale(
             scale: _scaleAnimation.value,
             child: Container(
-              width: widget.fullWidth ? double.infinity : null,
+              width: widget.fullWidth ? null : null,
               height: widget.height ?? AppTheme.buttonHeightMedium,
               decoration: BoxDecoration(
                 gradient: widget.onPressed != null && !widget.isLoading

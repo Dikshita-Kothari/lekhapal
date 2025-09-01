@@ -188,6 +188,7 @@ class _LoginScreenState extends State<LoginScreen>
                               text: 'Sign In',
                               onPressed: _handleSignIn,
                               isLoading: _isLoading,
+                              fullWidth: true,
                             ),
                             
                             const SizedBox(height: AppTheme.spacingXl),

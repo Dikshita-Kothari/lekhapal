@@ -301,6 +301,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                                   onPressed: _addItem,
                                   gradient: AppTheme.primaryGradient,
                                   height: AppTheme.buttonHeightSmall,
+                                  fullWidth: false,
                                 ),
                               ],
                             ),
@@ -368,6 +369,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         onPressed: _isLoading ? null : _createInvoice,
                         isLoading: _isLoading,
                         gradient: AppTheme.primaryGradient,
+                        fullWidth: true,
                       ),
                       
                       const SizedBox(height: AppTheme.spacingXl),
@@ -617,6 +619,7 @@ class _AddItemDialogState extends State<_AddItemDialog> {
             Navigator.of(context).pop();
           },
           gradient: AppTheme.primaryGradient,
+          fullWidth: false,
         ),
       ],
     );

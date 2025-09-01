@@ -243,6 +243,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               text: 'Create Account',
                               onPressed: _handleRegister,
                               isLoading: _isLoading,
+                              fullWidth: true,
                             ),
                             
                             const SizedBox(height: AppTheme.spacingXl),
