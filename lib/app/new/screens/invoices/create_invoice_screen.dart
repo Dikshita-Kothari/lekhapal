@@ -443,12 +443,12 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
             children: [
               // Quantity section - fixed width
               SizedBox(
-                width: 100,
+                width: 80,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Quantity',
+                      'Qty',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeXs,
                         color: AppTheme.getSecondaryTextColor(context),
@@ -460,16 +460,16 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         IconButton(
                           onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) - 1),
                           icon: const Icon(Icons.remove),
-                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                           padding: EdgeInsets.zero,
-                          iconSize: 16,
+                          iconSize: 14,
                         ),
                         Container(
-                          constraints: const BoxConstraints(minWidth: 30),
+                          constraints: const BoxConstraints(minWidth: 24),
                           child: Text(
                             '${item['quantity']}',
                             style: TextStyle(
-                              fontSize: AppTheme.fontSizeSm,
+                              fontSize: AppTheme.fontSizeXs,
                               fontWeight: AppTheme.fontWeightSemiBold,
                               color: AppTheme.getTextColor(context),
                             ),
@@ -479,19 +479,19 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                         IconButton(
                           onPressed: () => _updateItemQuantity(index, (item['quantity'] ?? 1) + 1),
                           icon: const Icon(Icons.add),
-                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                           padding: EdgeInsets.zero,
-                          iconSize: 16,
+                          iconSize: 14,
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AppTheme.spacingMd),
+              const SizedBox(width: AppTheme.spacingSm),
               // Price section - flexible
               Expanded(
-                flex: 2,
+                flex: 1,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -505,7 +505,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                     Text(
                       '₹${item['price'].toStringAsFixed(2)}',
                       style: TextStyle(
-                        fontSize: AppTheme.fontSizeSm,
+                        fontSize: AppTheme.fontSizeXs,
                         fontWeight: AppTheme.fontWeightSemiBold,
                         color: AppTheme.getTextColor(context),
                       ),
@@ -514,10 +514,10 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: AppTheme.spacingMd),
+              const SizedBox(width: AppTheme.spacingSm),
               // Total section - flexible
               Expanded(
-                flex: 2,
+                flex: 1,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -531,7 +531,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                     Text(
                       '₹${item['total'].toStringAsFixed(2)}',
                       style: const TextStyle(
-                        fontSize: AppTheme.fontSizeMd,
+                        fontSize: AppTheme.fontSizeSm,
                         fontWeight: AppTheme.fontWeightBold,
                         color: AppTheme.primaryStart,
                       ),
