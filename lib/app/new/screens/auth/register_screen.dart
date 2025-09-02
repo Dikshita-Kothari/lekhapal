@@ -93,7 +93,11 @@ class _RegisterScreenState extends State<RegisterScreen>
               child: SlideTransition(
                 position: _slideAnimation,
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 400),
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width > 900
+                        ? 520
+                        : (MediaQuery.of(context).size.width > 600 ? 460 : 420),
+                  ),
                   child: Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -104,6 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                       padding: const EdgeInsets.all(AppTheme.spacingHuge),
                       child: Form(
                         key: _formKey,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -154,8 +159,11 @@ class _RegisterScreenState extends State<RegisterScreen>
                               hint: 'Enter your full name',
                               controller: _nameController,
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
+                                if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your full name';
+                                }
+                                if (value.trim().length < 2) {
+                                  return 'Name must be at least 2 characters';
                                 }
                                 return null;
                               },
@@ -170,10 +178,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
+                                if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your email';
                                 }
-                                if (!value.contains('@')) {
+                                final email = value.trim();
+                                final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+                                if (!emailRegex.hasMatch(email)) {
                                   return 'Please enter a valid email';
                                 }
                                 return null;
@@ -188,7 +198,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               hint: 'Enter company name',
                               controller: _companyController,
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
+                                if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your company name';
                                 }
                                 return null;
@@ -207,7 +217,8 @@ class _RegisterScreenState extends State<RegisterScreen>
                                 if (value == null || value.isEmpty) {
                                   return 'Please enter a password';
                                 }
-                                if (value.length < 6) {
+                                final trimmed = value.trim();
+                                if (trimmed.length < 6) {
                                   return 'Password must be at least 6 characters';
                                 }
                                 return null;
@@ -226,7 +237,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                 if (value == null || value.isEmpty) {
                                   return 'Please confirm your password';
                                 }
-                                if (value != _passwordController.text) {
+                                if (value.trim() != _passwordController.text.trim()) {
                                   return 'Passwords do not match';
                                 }
                                 return null;
@@ -236,11 +247,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                             const SizedBox(height: AppTheme.spacingXxxl),
                             
                             // Create Account button
-                            AppButton(
-                              text: 'Create Account',
-                              onPressed: _handleRegister,
-                              isLoading: _isLoading,
-                              fullWidth: true,
+                            SizedBox(
+                              width: double.infinity,
+                              child: AppButton(
+                                text: 'Create Account',
+                                onPressed: _handleRegister,
+                                isLoading: _isLoading,
+                                fullWidth: true,
+                              ),
                             ),
                             
                             const SizedBox(height: AppTheme.spacingXl),

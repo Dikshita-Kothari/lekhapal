@@ -98,9 +98,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             AppHeader(
               title: 'Dashboard',
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+              showProfileMenu: true,
               onThemeToggle: _toggleTheme,
-              onProfilePressed: _navigateToProfile,
-              showLogout: true,
+              onViewProfile: _navigateToProfile,
               onLogoutPressed: _logout,
             ),
             

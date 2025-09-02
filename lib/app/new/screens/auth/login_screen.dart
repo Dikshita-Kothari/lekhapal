@@ -15,6 +15,8 @@ class _LoginScreenState extends State<LoginScreen>
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final FocusNode _emailFocusNode = FocusNode();
+  final FocusNode _passwordFocusNode = FocusNode();
   bool _isLoading = false;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -49,6 +51,8 @@ class _LoginScreenState extends State<LoginScreen>
     _animationController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -87,7 +91,11 @@ class _LoginScreenState extends State<LoginScreen>
               child: SlideTransition(
                 position: _slideAnimation,
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 400),
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width > 900
+                        ? 520
+                        : (MediaQuery.of(context).size.width > 600 ? 460 : 420),
+                  ),
                   child: Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -98,6 +106,7 @@ class _LoginScreenState extends State<LoginScreen>
                       padding: const EdgeInsets.all(AppTheme.spacingHuge),
                       child: Form(
                         key: _formKey,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -156,10 +165,12 @@ class _LoginScreenState extends State<LoginScreen>
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               validator: (value) {
-                                if (value == null || value.isEmpty) {
+                                if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your email';
                                 }
-                                if (!value.contains('@')) {
+                                final email = value.trim();
+                                final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+                                if (!emailRegex.hasMatch(email)) {
                                   return 'Please enter a valid email';
                                 }
                                 return null;
@@ -178,7 +189,8 @@ class _LoginScreenState extends State<LoginScreen>
                                 if (value == null || value.isEmpty) {
                                   return 'Please enter your password';
                                 }
-                                if (value.length < 6) {
+                                final trimmed = value.trim();
+                                if (trimmed.length < 6) {
                                   return 'Password must be at least 6 characters';
                                 }
                                 return null;
@@ -188,11 +200,14 @@ class _LoginScreenState extends State<LoginScreen>
                             const SizedBox(height: AppTheme.spacingXxxl),
                             
                             // Sign in button
-                            AppButton(
-                              text: 'Sign In',
-                              onPressed: _handleSignIn,
-                              isLoading: _isLoading,
-                              fullWidth: true,
+                            SizedBox(
+                              width: double.infinity,
+                              child: AppButton(
+                                text: 'Sign In',
+                                onPressed: _handleSignIn,
+                                isLoading: _isLoading,
+                                fullWidth: true,
+                              ),
                             ),
                             
                             const SizedBox(height: AppTheme.spacingXl),

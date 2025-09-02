@@ -103,7 +103,8 @@ class _AddTaxRateFormState extends State<AddTaxRateForm> {
               title: widget.isEdit ? 'Edit Tax Rate' : 'Add New Tax Rate',
               showBackButton: true,
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-              onThemeToggle: _toggleTheme,
+              showThemeToggle: false,
+              showProfile: false,
               showLogout: false,
             ),
             

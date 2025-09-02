@@ -92,10 +92,9 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                   title: 'Tax Settings',
                   showBackButton: true,
                   isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-                  onThemeToggle: _toggleTheme,
-                  onProfilePressed: _navigateToProfile,
-                  showLogout: true,
-                  onLogoutPressed: _logout,
+                  showThemeToggle: false,
+                  showProfile: false,
+                  showLogout: false,
                 ),
                 
                 Expanded(

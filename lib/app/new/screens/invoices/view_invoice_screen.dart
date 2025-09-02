@@ -114,7 +114,8 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
               title: 'Invoice Details',
               showBackButton: true,
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-              onThemeToggle: _toggleTheme,
+              showThemeToggle: false,
+              showProfile: false,
               showLogout: false,
             ),
             

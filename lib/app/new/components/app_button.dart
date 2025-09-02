@@ -88,8 +88,10 @@ class _AppButtonState extends State<AppButton>
           return Transform.scale(
             scale: _scaleAnimation.value,
             child: Container(
-              width: widget.fullWidth ? null : null,
-              height: widget.height ?? AppTheme.buttonHeightMedium,
+              width: widget.fullWidth ? double.infinity : null,
+              constraints: BoxConstraints(
+                minHeight: widget.height ?? AppTheme.buttonHeightMedium,
+              ),
               decoration: BoxDecoration(
                 gradient: widget.onPressed != null && !widget.isLoading
                     ? _getGradient()
@@ -145,12 +147,20 @@ class _AppButtonState extends State<AppButton>
                             widget.icon!,
                             const SizedBox(width: AppTheme.spacingSm),
                           ],
-                          Text(
-                            widget.text,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppTheme.fontSizeMd,
-                              fontWeight: AppTheme.fontWeightSemiBold,
+                          Flexible(
+                            child: Text(
+                              widget.text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: (widget.onPressed != null && !widget.isLoading)
+                                    ? Colors.white
+                                    : AppTheme.getSecondaryTextColor(context),
+                                fontSize: AppTheme.fontSizeMd,
+                                fontWeight: AppTheme.fontWeightSemiBold,
+                                height: 1.2,
+                              ),
                             ),
                           ),
                         ],

@@ -73,7 +73,8 @@ class _ProfileScreenState extends State<ProfileScreen>
               title: 'Profile',
               showBackButton: true,
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-              onThemeToggle: _toggleTheme,
+              showThemeToggle: false,
+              showProfile: false,
             ),
             
             Expanded(
@@ -95,6 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ),
                           padding: const EdgeInsets.all(AppTheme.spacingXxl),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               // Profile Avatar
                               Container(
@@ -121,7 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Text(
                                 'John Smith',
                                 style: TextStyle(
-                                  fontSize: AppTheme.fontSizeXxl,
+                                  fontSize: AppTheme.fontSizeXl,
                                   fontWeight: AppTheme.fontWeightBold,
                                   color: AppTheme.getTextColor(context),
                                 ),
@@ -133,7 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Text(
                                 'john.smith@example.com',
                                 style: TextStyle(
-                                  fontSize: AppTheme.fontSizeMd,
+                                  fontSize: AppTheme.fontSizeSm,
                                   color: AppTheme.getSecondaryTextColor(context),
                                 ),
                               ),
@@ -141,27 +143,42 @@ class _ProfileScreenState extends State<ProfileScreen>
                               const SizedBox(height: AppTheme.spacingXxxl),
                               
                               // Profile Stats
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _StatWidget(
-                                      number: '12',
-                                      label: 'Clients',
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: _StatWidget(
-                                      number: '25',
-                                      label: 'Invoices',
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: _StatWidget(
-                                      number: '\$15K',
-                                      label: 'Revenue',
-                                    ),
-                                  ),
-                                ],
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final isWide = constraints.maxWidth > 480;
+                                  final gap = isWide ? AppTheme.spacingLg : AppTheme.spacingMd;
+                                  return Row(
+                                    children: [
+                                      Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(right: gap / 2),
+                                          child: _StatWidget(
+                                            number: '12',
+                                            label: 'Clients',
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric(horizontal: gap / 4),
+                                          child: _StatWidget(
+                                            number: '25',
+                                            label: 'Invoices',
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(left: gap / 2),
+                                          child: _StatWidget(
+                                            number: '\$15K',
+                                            label: 'Revenue',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -216,19 +233,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                           children: [
                             Expanded(
                               child: AppButton(
-                                text: '✏️ Edit Profile',
+                                text: 'Edit Profile',
                                 onPressed: () {
                                   Navigator.pushNamed(context, '/editProfile');
                                 },
                                 gradient: AppTheme.primaryGradient,
+                                icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
                               ),
                             ),
                             const SizedBox(width: AppTheme.spacingLg),
                             Expanded(
                               child: AppButton(
-                                text: '🚪 Logout',
+                                text: 'Logout',
                                 onPressed: _logout,
                                 type: AppButtonType.secondary,
+                                icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
                               ),
                             ),
                           ],
@@ -266,22 +285,29 @@ class _StatWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            number,
-            style: const TextStyle(
-              fontSize: AppTheme.fontSizeXl,
-              fontWeight: AppTheme.fontWeightBold,
-              color: AppTheme.primaryStart,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              number,
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeLg,
+                fontWeight: AppTheme.fontWeightBold,
+                color: AppTheme.primaryStart,
+              ),
             ),
           ),
           const SizedBox(height: AppTheme.spacingXs),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeXs,
-              color: AppTheme.getSecondaryTextColor(context),
-              fontWeight: AppTheme.fontWeightMedium,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeXs,
+                color: AppTheme.getSecondaryTextColor(context),
+                fontWeight: AppTheme.fontWeightMedium,
+              ),
             ),
           ),
         ],
@@ -316,29 +342,26 @@ class _DetailRow extends StatelessWidget {
             : null,
       ),
       padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: AppTheme.fontWeightSemiBold,
-                color: AppTheme.getSecondaryTextColor(context),
-                fontSize: AppTheme.fontSizeMd,
-              ),
+          Text(
+            label,
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              fontWeight: AppTheme.fontWeightSemiBold,
+              color: AppTheme.getSecondaryTextColor(context),
+              fontSize: AppTheme.fontSizeSm,
             ),
           ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontWeight: AppTheme.fontWeightSemiBold,
-                color: AppTheme.getTextColor(context),
-                fontSize: AppTheme.fontSizeMd,
-              ),
-              textAlign: TextAlign.right,
+          const SizedBox(height: AppTheme.spacingXs),
+          Text(
+            value,
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              fontWeight: AppTheme.fontWeightSemiBold,
+              color: AppTheme.getTextColor(context),
+              fontSize: AppTheme.fontSizeMd,
             ),
           ),
         ],

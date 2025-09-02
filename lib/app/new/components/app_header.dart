@@ -12,6 +12,8 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onProfilePressed;
   final bool showLogout;
   final VoidCallback? onLogoutPressed;
+  final bool showProfileMenu;
+  final VoidCallback? onViewProfile;
   final List<Widget>? additionalActions;
 
   const AppHeader({
@@ -26,6 +28,8 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     this.onProfilePressed,
     this.showLogout = false,
     this.onLogoutPressed,
+    this.showProfileMenu = false,
+    this.onViewProfile,
     this.additionalActions,
   }) : super(key: key);
 
@@ -55,14 +59,17 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
             )
           else
-            const SizedBox(width: 40),
-          
-          const SizedBox(width: AppTheme.spacingLg),
+            if(title != "Dashboard")
+              SizedBox(width: 40),
+
+          if(title != "Dashboard")
+            const SizedBox(width: AppTheme.spacingLg),
           
           // Title
           Expanded(
             child: Text(
               title,
+              textAlign: TextAlign.start,
               style: TextStyle(
                 color: AppTheme.getTextColor(context),
                 fontSize: AppTheme.fontSizeXxl,
@@ -74,33 +81,35 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
           // Actions
           Row(
             children: [
-              // Additional actions
               if (additionalActions != null) ...additionalActions!,
-              
-              // Theme toggle
-              if (showThemeToggle)
-                _HeaderButton(
-                  icon: isDarkMode ? '☀️' : '🌙',
-                  onTap: onThemeToggle,
-                ),
-              
-              // Profile button
-              if (showProfile) ...[
-                if (showThemeToggle) const SizedBox(width: AppTheme.spacingSm),
-                _HeaderButton(
-                  icon: '👤',
-                  onTap: onProfilePressed,
-                ),
-              ],
-              
-              // Logout button
-              if (showLogout) ...[
-                const SizedBox(width: AppTheme.spacingSm),
-                _HeaderButton(
-                  icon: '🚪',
-                  onTap: onLogoutPressed,
-                  gradient: AppTheme.secondaryGradient,
-                ),
+              if (showProfileMenu)
+                _ProfileMenuButton(
+                  isDarkMode: isDarkMode,
+                  onThemeToggle: onThemeToggle,
+                  onViewProfile: onViewProfile ?? onProfilePressed,
+                  onLogout: onLogoutPressed,
+                )
+              else ...[
+                if (showThemeToggle)
+                  _HeaderButton(
+                    icon: isDarkMode ? '☀️' : '🌙',
+                    onTap: onThemeToggle,
+                  ),
+                if (showProfile) ...[
+                  if (showThemeToggle) const SizedBox(width: AppTheme.spacingSm),
+                  _HeaderButton(
+                    icon: '👤',
+                    onTap: onProfilePressed,
+                  ),
+                ],
+                if (showLogout) ...[
+                  const SizedBox(width: AppTheme.spacingSm),
+                  _HeaderButton(
+                    icon: '🚪',
+                    onTap: onLogoutPressed,
+                    gradient: AppTheme.secondaryGradient,
+                  ),
+                ],
               ],
             ],
           ),
@@ -200,6 +209,90 @@ class __HeaderButtonState extends State<_HeaderButton>
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ProfileMenuButton extends StatelessWidget {
+  final bool isDarkMode;
+  final VoidCallback? onThemeToggle;
+  final VoidCallback? onViewProfile;
+  final VoidCallback? onLogout;
+
+  const _ProfileMenuButton({
+    Key? key,
+    required this.isDarkMode,
+    this.onThemeToggle,
+    this.onViewProfile,
+    this.onLogout,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<int>(
+      tooltip: 'Profile menu',
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+      ),
+      itemBuilder: (context) => [
+        PopupMenuItem<int>(
+          value: 1,
+          child: Row(
+            children: [
+              Icon(isDarkMode ? Icons.wb_sunny_outlined : Icons.nightlight_round,
+                  size: AppTheme.iconSizeMedium,
+                  color: AppTheme.getTextColor(context)),
+              const SizedBox(width: AppTheme.spacingMd),
+              const Text('Toggle Theme'),
+            ],
+          ),
+        ),
+        PopupMenuItem<int>(
+          value: 2,
+          child: Row(
+            children: [
+              Icon(Icons.person_outline,
+                  size: AppTheme.iconSizeMedium,
+                  color: AppTheme.getTextColor(context)),
+              const SizedBox(width: AppTheme.spacingMd),
+              const Text('View Profile'),
+            ],
+          ),
+        ),
+        PopupMenuItem<int>(
+          value: 3,
+          child: Row(
+            children: [
+              Icon(Icons.logout,
+                  size: AppTheme.iconSizeMedium,
+                  color: AppTheme.getTextColor(context)),
+              const SizedBox(width: AppTheme.spacingMd),
+              const Text('Logout'),
+            ],
+          ),
+        ),
+      ],
+      onSelected: (value) {
+        if (value == 1) {
+          onThemeToggle?.call();
+        } else if (value == 2) {
+          onViewProfile?.call();
+        } else if (value == 3) {
+          onLogout?.call();
+        }
+      },
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppTheme.getCardColor(context),
+          border: Border.all(color: AppTheme.getBorderColor(context)),
+          borderRadius: BorderRadius.circular(AppTheme.borderRadiusCircle),
+        ),
+        child: const Icon(Icons.person, size: AppTheme.iconSizeMedium),
       ),
     );
   }

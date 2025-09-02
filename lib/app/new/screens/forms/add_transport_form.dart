@@ -120,7 +120,8 @@ class _AddTransportFormState extends State<AddTransportForm> {
               title: widget.isEdit ? 'Edit Transport' : 'Add New Transport',
               showBackButton: true,
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-              onThemeToggle: _toggleTheme,
+              showThemeToggle: false,
+              showProfile: false,
               showLogout: false,
             ),
             

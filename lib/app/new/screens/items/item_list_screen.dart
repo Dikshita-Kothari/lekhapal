@@ -166,10 +166,9 @@ class _ItemListScreenState extends State<ItemListScreen>
                   title: 'Items',
                   showBackButton: true,
                   isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-                  onThemeToggle: _toggleTheme,
-                  onProfilePressed: _navigateToProfile,
-                  showLogout: true,
-                  onLogoutPressed: _logout,
+                  showThemeToggle: false,
+                  showProfile: false,
+                  showLogout: false,
                 ),
 
                 // Search and Filter Section

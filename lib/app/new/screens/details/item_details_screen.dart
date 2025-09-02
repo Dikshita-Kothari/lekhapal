@@ -81,7 +81,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               title: 'Item Details',
               showBackButton: true,
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-              onThemeToggle: _toggleTheme,
+              showThemeToggle: false,
+              showProfile: false,
               showLogout: false,
             ),
             

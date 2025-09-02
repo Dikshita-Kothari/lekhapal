@@ -119,7 +119,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               title: 'Edit Profile',
               showBackButton: true,
               isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-              onThemeToggle: _toggleTheme,
+              showThemeToggle: false,
+              showProfile: false,
+              showLogout: false,
             ),
             
             Expanded(
