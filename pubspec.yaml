@@ -22,12 +22,14 @@ flutter_native_splash:
   android: true
   ios: true
 
-  color: "#0d1b2a"
+  color: "#f8f9fb"
+  color_dark: "#0d1b2a"
   image: "assets/media/image/logo_icon_no_bg (1).png"
   branding: "assets/media/image/branding_image.png"
   branding_bottom_padding_ios: 35
   android_12:
     color: "#0d1b2a"
+    color_dark: "#0d1b2a"
     image: "assets/media/image/logo_and_12.png"
     branding: "assets/media/image/branding_image.png"
 

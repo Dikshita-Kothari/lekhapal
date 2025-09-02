@@ -103,20 +103,24 @@ class _LoginScreenState extends State<LoginScreen>
                           children: [
                             // Logo
                             Container(
-                              width: 80,
-                              height: 80,
+                              width: 90,
+                              height: 90,
                               decoration: const BoxDecoration(
                                 gradient: AppTheme.primaryGradient,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Center(
-                                child: Text(
-                                  '📄',
-                                  style: TextStyle(
-                                    fontSize: AppTheme.fontSizeHuge,
-                                    color: Colors.white,
-                                  ),
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Image.asset("assets/media/image/logo_icon_no_bg (1).png"),
                                 ),
+                                // child: Text(
+                                //   '📄',
+                                //   style: TextStyle(
+                                //     fontSize: AppTheme.fontSizeHuge,
+                                //     color: Colors.white,
+                                //   ),
+                                // ),
                               ),
                             ),
                             

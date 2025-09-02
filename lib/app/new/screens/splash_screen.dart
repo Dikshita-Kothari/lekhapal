@@ -111,14 +111,17 @@ class _SplashScreenState extends State<SplashScreen>
                       scale: _logoScaleAnimation.value * 
                              (1.0 + (_logoPulseAnimation.value - 1.0) * 0.1),
                       child: Container(
-                        width: 100,
-                        height: 100,
+                        width: 120,
+                        height: 120,
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),
                           shape: BoxShape.circle,
                         ),
                         child: Center(
-                          child: Image.asset("assets/media/image/logo_icon_no_bg (1).png"),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Image.asset("assets/media/image/logo_icon_no_bg (1).png"),
+                          ),
                           // child: Text(
                           //   '📄',
                           //   style: TextStyle(
