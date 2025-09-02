@@ -19,6 +19,7 @@ class _TransportListScreenState extends State<TransportListScreen>
   String _searchQuery = '';
   String _selectedFilter = '';
   String _sortOrder = 'name';
+  bool _isSearchFocused = false;
   late AnimationController _fabAnimationController;
   late Animation<double> _fabScaleAnimation;
 
@@ -157,66 +158,135 @@ class _TransportListScreenState extends State<TransportListScreen>
                 ),
 
                 // Search and Filter Section
-                Padding(
-                  padding: const EdgeInsets.all(AppTheme.spacingLg),
-                  child: Column(
-                    children: [
-                      // Search Bar
-                      AppSearchInput(
-                        hint: 'Search transports...',
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                          });
-                        },
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth > 600;
+                    return Padding(
+                      padding: EdgeInsets.all(
+                        isWide ? AppTheme.spacingXxl : AppTheme.spacingLg
                       ),
-
-                      const SizedBox(height: AppTheme.spacingMd),
-
-                      // Filter and Sort Row
-                      Row(
+                      child: Column(
                         children: [
-                          // Filter Dropdown
-                          Expanded(
-                            child: AppDropdown<String>(
-                              label: 'Filter by Status',
-                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
-                              items: const [
-                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
-                              ],
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedFilter = value ?? '';
-                                });
-                              },
-                            ),
+                          // Search Bar
+                          AppSearchInput(
+                            hint: 'Search transports...',
+                            onChanged: (value) {
+                              setState(() {
+                                _searchQuery = value;
+                              });
+                            },
+                            onFocus: () {
+                              setState(() {
+                                _isSearchFocused = true;
+                              });
+                            },
+                            onUnfocus: () {
+                              setState(() {
+                                _isSearchFocused = false;
+                              });
+                            },
                           ),
 
-                          const SizedBox(width: AppTheme.spacingMd),
+                          // Filter and Sort Section (animated)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                            height: _isSearchFocused ? 0 : null,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 300),
+                              opacity: _isSearchFocused ? 0.0 : 1.0,
+                              child: Column(
+                                children: [
+                                  SizedBox(height: isWide ? AppTheme.spacingXl : AppTheme.spacingMd),
 
-                          // Sort Dropdown
-                          Expanded(
-                            child: AppDropdown<String>(
-                              label: 'Sort by',
-                              value: _sortOrder,
-                              items: const [
-                                DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
-                              ],
-                              onChanged: (value) {
-                                setState(() {
-                                  _sortOrder = value ?? 'name';
-                                });
-                              },
+                                  // Filter and Sort Row
+                                  isWide 
+                                    ? Row(
+                                        children: [
+                                          // Filter Dropdown
+                                          Expanded(
+                                            child: AppDropdown<String>(
+                                              label: 'Filter by Status',
+                                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                              items: const [
+                                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                              ],
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _selectedFilter = value ?? '';
+                                                });
+                                              },
+                                            ),
+                                          ),
+
+                                          SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingMd),
+
+                                          // Sort Dropdown
+                                          Expanded(
+                                            child: AppDropdown<String>(
+                                              label: 'Sort by',
+                                              value: _sortOrder,
+                                              items: const [
+                                                DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                              ],
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _sortOrder = value ?? 'name';
+                                                });
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Column(
+                                        children: [
+                                          // Filter Dropdown
+                                          AppDropdown<String>(
+                                            label: 'Filter by Status',
+                                            value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                            items: const [
+                                              DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                            ],
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _selectedFilter = value ?? '';
+                                              });
+                                            },
+                                          ),
+
+                                          const SizedBox(height: AppTheme.spacingMd),
+
+                                          // Sort Dropdown
+                                          AppDropdown<String>(
+                                            label: 'Sort by',
+                                            value: _sortOrder,
+                                            items: const [
+                                              DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                            ],
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _sortOrder = value ?? 'name';
+                                              });
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
 
                 // Transport List
@@ -272,11 +342,15 @@ class _TransportListScreenState extends State<TransportListScreen>
           Positioned(
             bottom: AppTheme.fabPositionBottom,
             right: AppTheme.fabPositionRight,
-            child: ScaleTransition(
-              scale: _fabScaleAnimation,
-              child: AppFloatingActionButton(
-                onPressed: _navigateToAddTransport,
-                icon: '+',
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 300),
+              opacity: _isSearchFocused ? 0.0 : 1.0,
+              child: ScaleTransition(
+                scale: _fabScaleAnimation,
+                child: AppFloatingActionButton(
+                  onPressed: _navigateToAddTransport,
+                  icon: '+',
+                ),
               ),
             ),
           ),

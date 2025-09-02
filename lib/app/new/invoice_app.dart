@@ -10,6 +10,7 @@ import 'screens/profile/profile_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
 import 'screens/analytics/analytics_screen.dart';
 import 'screens/tax_settings/tax_settings_screen.dart';
+import 'screens/tax_settings/tax_details_screen.dart';
 import 'screens/forms/add_client_form.dart';
 import 'screens/forms/add_transport_form.dart';
 import 'screens/forms/add_item_form.dart';
@@ -133,6 +134,14 @@ class _InvoiceAppState extends State<InvoiceApp> {
                   return MaterialPageRoute(
                     builder: (context) => ViewInvoiceScreen(
                       invoice: args ?? {},
+                    ),
+                    settings: settings,
+                  );
+                case '/tax-details':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => TaxDetailsScreen(
+                      taxData: args ?? {},
                     ),
                     settings: settings,
                   );

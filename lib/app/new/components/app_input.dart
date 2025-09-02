@@ -143,12 +143,16 @@ class AppSearchInput extends StatefulWidget {
   final String hint;
   final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
+  final VoidCallback? onFocus;
+  final VoidCallback? onUnfocus;
 
   const AppSearchInput({
     Key? key,
     this.hint = 'Search...',
     this.onChanged,
     this.controller,
+    this.onFocus,
+    this.onUnfocus,
   }) : super(key: key);
 
   @override
@@ -157,11 +161,14 @@ class AppSearchInput extends StatefulWidget {
 
 class _AppSearchInputState extends State<AppSearchInput> {
   late TextEditingController _controller;
+  late FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
     _controller = widget.controller ?? TextEditingController();
+    _focusNode = FocusNode();
+    _focusNode.addListener(_onFocusChange);
   }
 
   @override
@@ -169,7 +176,17 @@ class _AppSearchInputState extends State<AppSearchInput> {
     if (widget.controller == null) {
       _controller.dispose();
     }
+    _focusNode.removeListener(_onFocusChange);
+    _focusNode.dispose();
     super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (_focusNode.hasFocus) {
+      widget.onFocus?.call();
+    } else {
+      widget.onUnfocus?.call();
+    }
   }
 
   @override
@@ -181,9 +198,13 @@ class _AppSearchInputState extends State<AppSearchInput> {
         border: Border.all(color: AppTheme.getBorderColor(context)),
         boxShadow: [AppTheme.getShadow(context)],
       ),
-      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spacingLg,
+        vertical: AppTheme.spacingSm,
+      ),
       child: TextField(
         controller: _controller,
+        focusNode: _focusNode,
         onChanged: widget.onChanged,
         style: TextStyle(
           fontSize: AppTheme.fontSizeMd,
@@ -226,8 +247,8 @@ class _AppSearchInputState extends State<AppSearchInput> {
             borderSide: const BorderSide(color: AppTheme.primaryStart),
           ),
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.spacingLg,
-            vertical: AppTheme.spacingMd,
+            horizontal: AppTheme.spacingMd,
+            vertical: AppTheme.spacingSm,
           ),
           hintStyle: TextStyle(
             color: AppTheme.getSecondaryTextColor(context),
@@ -260,25 +281,19 @@ class AppDropdown<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: AppTheme.fontSizeMd,
-            fontWeight: AppTheme.fontWeightSemiBold,
-            color: AppTheme.getTextColor(context),
+        if (label.isNotEmpty) ...[
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeMd,
+              fontWeight: AppTheme.fontWeightSemiBold,
+              color: AppTheme.getTextColor(context),
+            ),
           ),
-        ),
-        const SizedBox(height: AppTheme.spacingSm),
+          const SizedBox(height: AppTheme.spacingSm),
+        ],
         Container(
           constraints: const BoxConstraints(minHeight: 50),
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.light
-                ? AppTheme.lightBgColor
-                : AppTheme.darkBgColor,
-            borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
-            border: Border.all(color: AppTheme.getBorderColor(context)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingMd),
           child: DropdownButtonFormField<T>(
             value: value,
             items: items,
@@ -298,9 +313,27 @@ class AppDropdown<T> extends StatelessWidget {
               color: AppTheme.getTextColor(context),
               overflow: TextOverflow.ellipsis,
             ),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: AppTheme.spacingMd),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Theme.of(context).brightness == Brightness.light
+                  ? AppTheme.lightBgColor
+                  : AppTheme.darkBgColor,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: BorderSide(color: AppTheme.getBorderColor(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: BorderSide(color: AppTheme.getBorderColor(context)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                borderSide: const BorderSide(color: AppTheme.primaryStart),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spacingMd,
+                vertical: AppTheme.spacingMd,
+              ),
             ),
             dropdownColor: AppTheme.getCardColor(context),
             icon: Icon(

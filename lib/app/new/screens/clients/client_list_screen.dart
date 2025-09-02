@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../components/app_button.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/list_item.dart';
@@ -18,6 +19,7 @@ class _ClientListScreenState extends State<ClientListScreen>
   String _searchQuery = '';
   String _selectedFilter = '';
   String _sortOrder = 'name';
+  bool _isSearchFocused = false;
   
   late AnimationController _animationController;
   late AnimationController _fabController;
@@ -164,80 +166,130 @@ class _ClientListScreenState extends State<ClientListScreen>
                     child: Column(
                       children: [
                         // Search and Filter Section
-                        Padding(
-                          padding: const EdgeInsets.all(AppTheme.spacingXl),
-                          child: Column(
-                            children: [
-                              // Search input
-                              AppSearchInput(
-                                hint: 'Search clients...',
-                                onChanged: (value) {
-                                  setState(() {
-                                    _searchQuery = value;
-                                  });
-                                },
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isWide = constraints.maxWidth > 600;
+                            return Padding(
+                              padding: EdgeInsets.all(
+                                isWide ? AppTheme.spacingXxl : AppTheme.spacingXl
                               ),
-                              
-                              const SizedBox(height: AppTheme.spacingLg),
-                              
-                              // Filter row
-                              Row(
+                              child: Column(
                                 children: [
-                                  Expanded(
-                                    child: AppDropdown<String>(
-                                      label: '',
-                                      hint: 'All Clients',
-                                      value: _selectedFilter.isEmpty ? null : _selectedFilter,
-                                      items: const [
-                                        DropdownMenuItem(value: '', child: Text('All Clients')),
-                                        DropdownMenuItem(value: 'active', child: Text('Active')),
-                                        DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
-                                      ],
-                                      onChanged: (value) {
-                                        setState(() {
-                                          _selectedFilter = value ?? '';
-                                        });
-                                      },
-                                    ),
+                                  // Search input
+                                  AppSearchInput(
+                                    hint: 'Search clients...',
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _searchQuery = value;
+                                      });
+                                    },
+                                    onFocus: () {
+                                      setState(() {
+                                        _isSearchFocused = true;
+                                      });
+                                    },
+                                    onUnfocus: () {
+                                      setState(() {
+                                        _isSearchFocused = false;
+                                      });
+                                    },
                                   ),
                                   
-                                  const SizedBox(width: AppTheme.spacingSm),
-                                  
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      gradient: AppTheme.primaryGradient,
-                                      borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
-                                    ),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
-                                        onTap: () {
-                                          setState(() {
-                                            _sortOrder = _sortOrder == 'name' ? 'email' : 'name';
-                                          });
-                                        },
-                                        child: const Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: AppTheme.spacingLg,
-                                            vertical: AppTheme.spacingSm,
-                                          ),
-                                          child: Text(
-                                            'Sort A-Z',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: AppTheme.fontSizeSm,
-                                              fontWeight: AppTheme.fontWeightSemiBold,
-                                            ),
-                                          ),
-                                        ),
+                                  // Filter and Sort Section (animated)
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeInOut,
+                                    height: _isSearchFocused ? 0 : null,
+                                    child: AnimatedOpacity(
+                                      duration: const Duration(milliseconds: 300),
+                                      opacity: _isSearchFocused ? 0.0 : 1.0,
+                                      child: Column(
+                                        children: [
+                                          SizedBox(height: isWide ? AppTheme.spacingXl : AppTheme.spacingLg),
+                                          
+                                          // Filter row
+                                          isWide 
+                                            ? Row(
+                                                children: [
+                                                  Expanded(
+                                                    flex: 2,
+                                                    child: AppDropdown<String>(
+                                                      label: 'Filter by Status',
+                                                      hint: 'All Clients',
+                                                      value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                                      items: const [
+                                                        DropdownMenuItem(value: '', child: Text('All Clients', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                                      ],
+                                                      onChanged: (value) {
+                                                        setState(() {
+                                                          _selectedFilter = value ?? '';
+                                                        });
+                                                      },
+                                                    ),
+                                                  ),
+                                                  
+                                                  SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingSm),
+                                                  
+                                                  Expanded(
+                                                    flex: 1,
+                                                    child: AppButton(
+                                                      text: 'Sort A-Z',
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _sortOrder = _sortOrder == 'name' ? 'email' : 'name';
+                                                        });
+                                                      },
+                                                      gradient: AppTheme.primaryGradient,
+                                                      height: 50,
+                                                    ),
+                                                  ),
+                                                ],
+                                              )
+                                            : Column(
+                                                children: [
+                                                  AppDropdown<String>(
+                                                    label: 'Filter by Status',
+                                                    hint: 'All Clients',
+                                                    value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                                    items: const [
+                                                      DropdownMenuItem(value: '', child: Text('All Clients', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                                    ],
+                                                    onChanged: (value) {
+                                                      setState(() {
+                                                        _selectedFilter = value ?? '';
+                                                      });
+                                                    },
+                                                  ),
+                                                  
+                                                  const SizedBox(height: AppTheme.spacingLg),
+                                                  
+                                                  SizedBox(
+                                                    width: double.infinity,
+                                                    child: AppButton(
+                                                      text: 'Sort A-Z',
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _sortOrder = _sortOrder == 'name' ? 'email' : 'name';
+                                                        });
+                                                      },
+                                                      gradient: AppTheme.primaryGradient,
+                                                      height: 50,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                         
                         // Client List
@@ -286,11 +338,15 @@ class _ClientListScreenState extends State<ClientListScreen>
           Positioned(
             bottom: AppTheme.fabPositionBottom,
             right: AppTheme.fabPositionRight,
-            child: ScaleTransition(
-              scale: _fabScaleAnimation,
-              child: AppFloatingActionButton(
-                onPressed: _navigateToAddClient,
-                icon: '+',
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 300),
+              opacity: _isSearchFocused ? 0.0 : 1.0,
+              child: ScaleTransition(
+                scale: _fabScaleAnimation,
+                child: AppFloatingActionButton(
+                  onPressed: _navigateToAddClient,
+                  icon: '+',
+                ),
               ),
             ),
           ),

@@ -18,6 +18,58 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
   late Animation<double> _fadeAnimation;
   late Animation<double> _fabScaleAnimation;
 
+  // Sample tax data with more details
+  final List<Map<String, dynamic>> _taxRates = [
+    {
+      'name': 'Goods & Services Tax (GST)',
+      'description': 'Standard rate for most goods and services',
+      'percentage': '10%',
+      'effectiveDate': '01/01/2024',
+      'expiryDate': '',
+      'status': 'Active',
+      'totalInvoices': 45,
+      'totalAmount': '₹12,450',
+      'totalTax': '₹1,245',
+      'lastUsed': '2 hours ago',
+    },
+    {
+      'name': 'Service Tax',
+      'description': 'Higher rate for premium services',
+      'percentage': '18%',
+      'effectiveDate': '01/01/2024',
+      'expiryDate': '',
+      'status': 'Active',
+      'totalInvoices': 23,
+      'totalAmount': '₹8,900',
+      'totalTax': '₹1,602',
+      'lastUsed': '1 day ago',
+    },
+    {
+      'name': 'Reduced Rate',
+      'description': 'Lower rate for essential items',
+      'percentage': '5%',
+      'effectiveDate': '01/01/2024',
+      'expiryDate': '',
+      'status': 'Active',
+      'totalInvoices': 67,
+      'totalAmount': '₹15,600',
+      'totalTax': '₹780',
+      'lastUsed': '3 hours ago',
+    },
+    {
+      'name': 'Tax Exempt',
+      'description': 'No tax applied',
+      'percentage': '0%',
+      'effectiveDate': '01/01/2024',
+      'expiryDate': '',
+      'status': 'Active',
+      'totalInvoices': 12,
+      'totalAmount': '₹3,200',
+      'totalTax': '₹0',
+      'lastUsed': '5 days ago',
+    },
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +130,14 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
     Navigator.pushNamed(context, '/add-tax-rate');
   }
 
+  void _navigateToTaxDetails(Map<String, dynamic> taxData) {
+    Navigator.pushNamed(
+      context,
+      '/tax-details',
+      arguments: taxData,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -128,35 +188,18 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                                 const SizedBox(height: AppTheme.spacingXl),
                                 
                                 // Tax Rate Items
-                                _TaxRateItem(
-                                  name: 'Goods & Services Tax (GST)',
-                                  description: 'Standard rate for most goods and services',
-                                  percentage: '10%',
-                                ),
-                                
-                                const SizedBox(height: AppTheme.spacingMd),
-                                
-                                _TaxRateItem(
-                                  name: 'Service Tax',
-                                  description: 'Higher rate for premium services',
-                                  percentage: '18%',
-                                ),
-                                
-                                const SizedBox(height: AppTheme.spacingMd),
-                                
-                                _TaxRateItem(
-                                  name: 'Reduced Rate',
-                                  description: 'Lower rate for essential items',
-                                  percentage: '5%',
-                                ),
-                                
-                                const SizedBox(height: AppTheme.spacingMd),
-                                
-                                _TaxRateItem(
-                                  name: 'Tax Exempt',
-                                  description: 'No tax applied',
-                                  percentage: '0%',
-                                ),
+                                ..._taxRates.map((taxRate) => Column(
+                                  children: [
+                                    _TaxRateItem(
+                                      name: taxRate['name'],
+                                      description: taxRate['description'],
+                                      percentage: taxRate['percentage'],
+                                      onTap: () => _navigateToTaxDetails(taxRate),
+                                    ),
+                                    if (_taxRates.indexOf(taxRate) < _taxRates.length - 1)
+                                      const SizedBox(height: AppTheme.spacingMd),
+                                  ],
+                                )).toList(),
                               ],
                             ),
                           ),
@@ -164,56 +207,65 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                           const SizedBox(height: AppTheme.spacingXl),
                           
                           // Tax Summary Section
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.getCardColor(context),
-                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                              border: Border.all(color: AppTheme.getBorderColor(context)),
-                              boxShadow: [AppTheme.getShadow(context)],
-                            ),
-                            padding: const EdgeInsets.all(AppTheme.spacingXxl),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Tax Summary (This Month)',
-                                  style: TextStyle(
-                                    fontSize: AppTheme.fontSizeLg,
-                                    fontWeight: AppTheme.fontWeightSemiBold,
-                                    color: AppTheme.getTextColor(context),
-                                  ),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isWide = constraints.maxWidth > 600;
+                              final crossAxisCount = isWide ? 4 : 2;
+                              
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.getCardColor(context),
+                                  borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+                                  border: Border.all(color: AppTheme.getBorderColor(context)),
+                                  boxShadow: [AppTheme.getShadow(context)],
                                 ),
-                                
-                                const SizedBox(height: AppTheme.spacingXl),
-                                
-                                GridView.count(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: AppTheme.spacingLg,
-                                  mainAxisSpacing: AppTheme.spacingLg,
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  childAspectRatio: 1.2,
-                                  children: const [
-                                    _TaxSummaryCard(
-                                      value: '\$2,450',
-                                      label: 'Total Tax Collected',
+                                padding: EdgeInsets.all(
+                                  isWide ? AppTheme.spacingXxl * 1.5 : AppTheme.spacingXxl
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Tax Summary (This Month)',
+                                      style: TextStyle(
+                                        fontSize: isWide ? AppTheme.fontSizeXl : AppTheme.fontSizeLg,
+                                        fontWeight: AppTheme.fontWeightSemiBold,
+                                        color: AppTheme.getTextColor(context),
+                                      ),
                                     ),
-                                    _TaxSummaryCard(
-                                      value: '\$1,850',
-                                      label: 'GST Collected',
-                                    ),
-                                    _TaxSummaryCard(
-                                      value: '\$600',
-                                      label: 'Service Tax',
-                                    ),
-                                    _TaxSummaryCard(
-                                      value: '15',
-                                      label: 'Taxable Invoices',
+                                    
+                                    SizedBox(height: isWide ? AppTheme.spacingXxl : AppTheme.spacingXl),
+                                    
+                                    GridView.count(
+                                      crossAxisCount: crossAxisCount,
+                                      crossAxisSpacing: isWide ? AppTheme.spacingXl : AppTheme.spacingLg,
+                                      mainAxisSpacing: isWide ? AppTheme.spacingXl : AppTheme.spacingLg,
+                                      shrinkWrap: true,
+                                      physics: const NeverScrollableScrollPhysics(),
+                                      childAspectRatio: isWide ? 1.5 : 1.2,
+                                      children: const [
+                                        _TaxSummaryCard(
+                                          value: '₹2,450',
+                                          label: 'Total Tax Collected',
+                                        ),
+                                        _TaxSummaryCard(
+                                          value: '₹1,850',
+                                          label: 'GST Collected',
+                                        ),
+                                        _TaxSummaryCard(
+                                          value: '₹600',
+                                          label: 'Service Tax',
+                                        ),
+                                        _TaxSummaryCard(
+                                          value: '15',
+                                          label: 'Taxable Invoices',
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -246,58 +298,86 @@ class _TaxRateItem extends StatelessWidget {
   final String name;
   final String description;
   final String percentage;
+  final VoidCallback? onTap;
 
   const _TaxRateItem({
     Key? key,
     required this.name,
     required this.description,
     required this.percentage,
+    this.onTap,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.getCardColor(context),
-        border: Border.all(color: AppTheme.getBorderColor(context)),
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-      ),
-      padding: const EdgeInsets.all(AppTheme.spacingLg),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: AppTheme.fontSizeMd,
-                    fontWeight: AppTheme.fontWeightSemiBold,
-                    color: AppTheme.getTextColor(context),
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 600;
+        
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTheme.getCardColor(context),
+            border: Border.all(color: AppTheme.getBorderColor(context)),
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+            boxShadow: onTap != null ? [AppTheme.getShadow(context)] : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+              child: Padding(
+                padding: EdgeInsets.all(isWide ? AppTheme.spacingXl : AppTheme.spacingLg),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: isWide ? AppTheme.fontSizeLg : AppTheme.fontSizeMd,
+                              fontWeight: AppTheme.fontWeightSemiBold,
+                              color: AppTheme.getTextColor(context),
+                            ),
+                          ),
+                          SizedBox(height: isWide ? AppTheme.spacingSm : 4),
+                          Text(
+                            description,
+                            style: TextStyle(
+                              fontSize: isWide ? AppTheme.fontSizeMd : AppTheme.fontSizeSm,
+                              color: AppTheme.getSecondaryTextColor(context),
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (onTap != null) ...[
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: AppTheme.getSecondaryTextColor(context),
+                        size: isWide ? AppTheme.iconSizeMedium : AppTheme.iconSizeSmall,
+                      ),
+                      SizedBox(width: isWide ? AppTheme.spacingMd : AppTheme.spacingSm),
+                    ],
+                    Text(
+                      percentage,
+                      style: TextStyle(
+                        fontSize: isWide ? AppTheme.fontSizeXxl : AppTheme.fontSizeXl,
+                        fontWeight: AppTheme.fontWeightBold,
+                        color: AppTheme.taxStart,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: AppTheme.fontSizeSm,
-                    color: AppTheme.getSecondaryTextColor(context),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          Text(
-            percentage,
-            style: const TextStyle(
-              fontSize: AppTheme.fontSizeXl,
-              fontWeight: AppTheme.fontWeightBold,
-              color: AppTheme.taxStart,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -314,46 +394,54 @@ class _TaxSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.getCardColor(context),
-        border: Border.all(color: AppTheme.getBorderColor(context)),
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-      ),
-      padding: const EdgeInsets.all(AppTheme.spacingXl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: AppTheme.fontSizeXxxl,
-                fontWeight: AppTheme.fontWeightBold,
-                color: AppTheme.taxStart,
-              ),
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 600;
+        
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTheme.getCardColor(context),
+            border: Border.all(color: AppTheme.getBorderColor(context)),
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
           ),
-          const SizedBox(height: AppTheme.spacingXs),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeXs,
-                color: AppTheme.getSecondaryTextColor(context),
-                fontWeight: AppTheme.fontWeightMedium,
-              ),
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              maxLines: 2,
-            ),
+          padding: EdgeInsets.all(
+            isWide ? AppTheme.spacingXxl : AppTheme.spacingXl
           ),
-        ],
-      ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: isWide ? AppTheme.fontSizeMassive : AppTheme.fontSizeXxxl,
+                    fontWeight: AppTheme.fontWeightBold,
+                    color: AppTheme.taxStart,
+                  ),
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              SizedBox(height: isWide ? AppTheme.spacingSm : AppTheme.spacingXs),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: isWide ? AppTheme.fontSizeSm : AppTheme.fontSizeXs,
+                    color: AppTheme.getSecondaryTextColor(context),
+                    fontWeight: AppTheme.fontWeightMedium,
+                  ),
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

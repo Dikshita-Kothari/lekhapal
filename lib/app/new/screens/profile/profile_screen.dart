@@ -187,70 +187,111 @@ class _ProfileScreenState extends State<ProfileScreen>
                         const SizedBox(height: AppTheme.spacingXl),
                         
                         // Profile Details Card
-                        Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.getCardColor(context),
-                            borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                            border: Border.all(color: AppTheme.getBorderColor(context)),
-                            boxShadow: [AppTheme.getShadow(context)],
-                          ),
-                          padding: const EdgeInsets.all(AppTheme.spacingXxl),
-                          child: Column(
-                            children: [
-                              _DetailRow(
-                                label: 'Full Name',
-                                value: 'John Smith',
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            return Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: AppTheme.getCardColor(context),
+                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+                                border: Border.all(color: AppTheme.getBorderColor(context)),
+                                boxShadow: [AppTheme.getShadow(context)],
                               ),
-                              _DetailRow(
-                                label: 'Email',
-                                value: 'john.smith@example.com',
+                              padding: EdgeInsets.all(
+                                constraints.maxWidth > 600 
+                                  ? AppTheme.spacingXxl * 1.5 
+                                  : AppTheme.spacingXxl
                               ),
-                              _DetailRow(
-                                label: 'Company',
-                                value: 'Smith Consulting LLC',
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _DetailRow(
+                                    label: 'Full Name',
+                                    value: 'John Smith',
+                                  ),
+                                  _DetailRow(
+                                    label: 'Email',
+                                    value: 'john.smith@example.com',
+                                  ),
+                                  _DetailRow(
+                                    label: 'Company',
+                                    value: 'Smith Consulting LLC',
+                                  ),
+                                  _DetailRow(
+                                    label: 'Phone',
+                                    value: '+1 (555) 123-4567',
+                                  ),
+                                  _DetailRow(
+                                    label: 'Address',
+                                    value: '123 Main St, City, State 12345',
+                                  ),
+                                  _DetailRow(
+                                    label: 'Member Since',
+                                    value: 'January 2024',
+                                    showBorder: false,
+                                  ),
+                                ],
                               ),
-                              _DetailRow(
-                                label: 'Phone',
-                                value: '+1 (555) 123-4567',
-                              ),
-                              _DetailRow(
-                                label: 'Address',
-                                value: '123 Main St, City, State 12345',
-                              ),
-                              _DetailRow(
-                                label: 'Member Since',
-                                value: 'January 2024',
-                                showBorder: false,
-                              ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                         
                         const SizedBox(height: AppTheme.spacingXl),
                         
                         // Action Buttons
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AppButton(
-                                text: 'Edit Profile',
-                                onPressed: () {
-                                  Navigator.pushNamed(context, '/editProfile');
-                                },
-                                gradient: AppTheme.primaryGradient,
-                                icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
-                              ),
-                            ),
-                            const SizedBox(width: AppTheme.spacingLg),
-                            Expanded(
-                              child: AppButton(
-                                text: 'Logout',
-                                onPressed: _logout,
-                                type: AppButtonType.secondary,
-                                icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
-                              ),
-                            ),
-                          ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isWide = constraints.maxWidth > 600;
+                            return isWide 
+                              ? Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppButton(
+                                        text: 'Edit Profile',
+                                        onPressed: () {
+                                          Navigator.pushNamed(context, '/editProfile');
+                                        },
+                                        gradient: AppTheme.primaryGradient,
+                                        icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppTheme.spacingLg),
+                                    Expanded(
+                                      child: AppButton(
+                                        text: 'Logout',
+                                        onPressed: _logout,
+                                        type: AppButtonType.secondary,
+                                        icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  children: [
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: AppButton(
+                                        text: 'Edit Profile',
+                                        onPressed: () {
+                                          Navigator.pushNamed(context, '/editProfile');
+                                        },
+                                        gradient: AppTheme.primaryGradient,
+                                        icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppTheme.spacingLg),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: AppButton(
+                                        text: 'Logout',
+                                        onPressed: _logout,
+                                        type: AppButtonType.secondary,
+                                        icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                          },
                         ),
                       ],
                     ),
@@ -331,6 +372,7 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         border: showBorder
             ? Border(
@@ -344,24 +386,31 @@ class _DetailRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            textAlign: TextAlign.start,
-            style: TextStyle(
-              fontWeight: AppTheme.fontWeightSemiBold,
-              color: AppTheme.getSecondaryTextColor(context),
-              fontSize: AppTheme.fontSizeSm,
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              label,
+              textAlign: TextAlign.start,
+              style: TextStyle(
+                fontWeight: AppTheme.fontWeightSemiBold,
+                color: AppTheme.getSecondaryTextColor(context),
+                fontSize: AppTheme.fontSizeSm,
+              ),
             ),
           ),
           const SizedBox(height: AppTheme.spacingXs),
-          Text(
-            value,
-            textAlign: TextAlign.start,
-            style: TextStyle(
-              fontWeight: AppTheme.fontWeightSemiBold,
-              color: AppTheme.getTextColor(context),
-              fontSize: AppTheme.fontSizeMd,
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              value,
+              textAlign: TextAlign.start,
+              style: TextStyle(
+                fontWeight: AppTheme.fontWeightSemiBold,
+                color: AppTheme.getTextColor(context),
+                fontSize: AppTheme.fontSizeMd,
+              ),
             ),
           ),
         ],

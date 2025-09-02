@@ -31,83 +31,94 @@ class _ListItemState extends State<ListItem> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _isHovered
-            ? AppTheme.primaryStart.withOpacity(0.05)
-            : Colors.transparent,
-        border: widget.showBorder
-            ? Border(
-                bottom: BorderSide(
-                  color: AppTheme.getBorderColor(context),
-                  width: 1,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 600;
+        
+        return Container(
+          decoration: BoxDecoration(
+            color: _isHovered
+                ? AppTheme.primaryStart.withOpacity(0.05)
+                : Colors.transparent,
+            border: widget.showBorder
+                ? Border(
+                    bottom: BorderSide(
+                      color: AppTheme.getBorderColor(context),
+                      width: 1,
+                    ),
+                  )
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.onTap,
+              onHover: (hovered) => setState(() => _isHovered = hovered),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isWide ? AppTheme.spacingXxl : AppTheme.spacingLg,
+                  vertical: isWide ? AppTheme.spacingXl : AppTheme.spacingMd,
                 ),
-              )
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: widget.onTap,
-          onHover: (hovered) => setState(() => _isHovered = hovered),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.spacingXl,
-              vertical: AppTheme.spacingLg,
-            ),
-            child: Row(
-              children: [
-                if (widget.leading != null) ...[
-                  widget.leading!,
-                  const SizedBox(width: AppTheme.spacingLg),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header row with title and status
-                      Row(
+                child: Row(
+                  children: [
+                    if (widget.leading != null) ...[
+                      widget.leading!,
+                      SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingMd),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Text(
-                              widget.title,
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeMd,
-                                fontWeight: AppTheme.fontWeightSemiBold,
-                                color: AppTheme.getTextColor(context),
+                          // Header row with title and status
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.title,
+                                  style: TextStyle(
+                                    fontSize: isWide ? AppTheme.fontSizeMd : AppTheme.fontSizeSm,
+                                    fontWeight: AppTheme.fontWeightSemiBold,
+                                    color: AppTheme.getTextColor(context),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
                               ),
-                            ),
+                              if (widget.status != null) ...[
+                                SizedBox(width: isWide ? AppTheme.spacingSm : AppTheme.spacingXs),
+                                StatusChip(status: widget.status!),
+                              ],
+                            ],
                           ),
-                          if (widget.status != null) ...[
-                            const SizedBox(width: AppTheme.spacingSm),
-                            StatusChip(status: widget.status!),
-                          ],
+                          
+                          SizedBox(height: isWide ? AppTheme.spacingXs : 2),
+                          
+                          // Subtitle
+                          Text(
+                            widget.subtitle,
+                            style: TextStyle(
+                              fontSize: isWide ? AppTheme.fontSizeSm : AppTheme.fontSizeXs,
+                              color: AppTheme.getSecondaryTextColor(context),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                          ),
                         ],
                       ),
-                      
-                      const SizedBox(height: AppTheme.spacingXs),
-                      
-                      // Subtitle
-                      Text(
-                        widget.subtitle,
-                        style: TextStyle(
-                          fontSize: AppTheme.fontSizeSm,
-                          color: AppTheme.getSecondaryTextColor(context),
-                        ),
-                      ),
+                    ),
+                    
+                    if (widget.trailing != null) ...[
+                      SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingMd),
+                      widget.trailing!,
                     ],
-                  ),
+                  ],
                 ),
-                
-                if (widget.trailing != null) ...[
-                  const SizedBox(width: AppTheme.spacingLg),
-                  widget.trailing!,
-                ],
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -161,39 +172,64 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppTheme.spacingMassive,
-        horizontal: AppTheme.spacingXl,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            icon,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeGigantic,
-              color: AppTheme.getSecondaryTextColor(context).withOpacity(0.5),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 600;
+        final isTall = constraints.maxHeight > 400;
+        
+        return Container(
+          width: double.infinity,
+          constraints: BoxConstraints(
+            minHeight: isTall ? 200 : 150,
+            maxHeight: constraints.maxHeight * 0.8,
+          ),
+          padding: EdgeInsets.symmetric(
+            vertical: isTall ? AppTheme.spacingXxl : AppTheme.spacingXl,
+            horizontal: isWide ? AppTheme.spacingXxl : AppTheme.spacingLg,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    icon,
+                    style: TextStyle(
+                      fontSize: isWide ? AppTheme.fontSizeGigantic : AppTheme.fontSizeMassive,
+                      color: AppTheme.getSecondaryTextColor(context).withOpacity(0.5),
+                    ),
+                  ),
+                ),
+                SizedBox(height: isTall ? AppTheme.spacingXl : AppTheme.spacingLg),
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: isWide ? AppTheme.fontSizeMd : AppTheme.fontSizeSm,
+                    color: AppTheme.getSecondaryTextColor(context),
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (actionText != null && onActionPressed != null) ...[
+                  SizedBox(height: isTall ? AppTheme.spacingXl : AppTheme.spacingLg),
+                  TextButton(
+                    onPressed: onActionPressed,
+                    child: Text(
+                      actionText!,
+                      style: TextStyle(
+                        fontSize: isWide ? AppTheme.fontSizeMd : AppTheme.fontSizeSm,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: AppTheme.spacingXl),
-          Text(
-            message,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeMd,
-              color: AppTheme.getSecondaryTextColor(context),
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (actionText != null && onActionPressed != null) ...[
-            const SizedBox(height: AppTheme.spacingXl),
-            TextButton(
-              onPressed: onActionPressed,
-              child: Text(actionText!),
-            ),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 }

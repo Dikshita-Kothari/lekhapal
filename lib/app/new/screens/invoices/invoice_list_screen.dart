@@ -18,6 +18,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
   String _searchQuery = '';
   String _selectedFilter = '';
   String _sortOrder = 'date';
+  bool _isSearchFocused = false;
   late AnimationController _fabAnimationController;
   late Animation<double> _fabScaleAnimation;
 
@@ -185,68 +186,139 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                 ),
 
                 // Search and Filter Section
-                Padding(
-                  padding: const EdgeInsets.all(AppTheme.spacingLg),
-                  child: Column(
-                    children: [
-                      // Search Bar
-                      AppSearchInput(
-                        hint: 'Search invoices...',
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                          });
-                        },
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth > 600;
+                    return Padding(
+                      padding: EdgeInsets.all(
+                        isWide ? AppTheme.spacingXxl : AppTheme.spacingLg
                       ),
-
-                      const SizedBox(height: AppTheme.spacingMd),
-
-                      // Filter and Sort Row
-                      Row(
+                      child: Column(
                         children: [
-                          // Filter Dropdown
-                          Expanded(
-                            child: AppDropdown<String>(
-                              label: 'Filter by Status',
-                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
-                              items: const [
-                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'pending', child: Text('Pending', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue', overflow: TextOverflow.ellipsis)),
-                              ],
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedFilter = value ?? '';
-                                });
-                              },
-                            ),
+                          // Search Bar
+                          AppSearchInput(
+                            hint: 'Search invoices...',
+                            onChanged: (value) {
+                              setState(() {
+                                _searchQuery = value;
+                              });
+                            },
+                            onFocus: () {
+                              setState(() {
+                                _isSearchFocused = true;
+                              });
+                            },
+                            onUnfocus: () {
+                              setState(() {
+                                _isSearchFocused = false;
+                              });
+                            },
                           ),
 
-                          const SizedBox(width: AppTheme.spacingMd),
+                          // Filter and Sort Section (animated)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                            height: _isSearchFocused ? 0 : null,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 300),
+                              opacity: _isSearchFocused ? 0.0 : 1.0,
+                              child: Column(
+                                children: [
+                                  SizedBox(height: isWide ? AppTheme.spacingXl : AppTheme.spacingMd),
 
-                          // Sort Dropdown
-                          Expanded(
-                            child: AppDropdown<String>(
-                              label: 'Sort by',
-                              value: _sortOrder,
-                              items: const [
-                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'amount', child: Text('Amount', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'client', child: Text('Client', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
-                              ],
-                              onChanged: (value) {
-                                setState(() {
-                                  _sortOrder = value ?? 'date';
-                                });
-                              },
+                                  // Filter and Sort Row
+                                  isWide 
+                                    ? Row(
+                                        children: [
+                                          // Filter Dropdown
+                                          Expanded(
+                                            child: AppDropdown<String>(
+                                              label: 'Filter by Status',
+                                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                              items: const [
+                                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'pending', child: Text('Pending', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue', overflow: TextOverflow.ellipsis)),
+                                              ],
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _selectedFilter = value ?? '';
+                                                });
+                                              },
+                                            ),
+                                          ),
+
+                                          SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingMd),
+
+                                          // Sort Dropdown
+                                          Expanded(
+                                            child: AppDropdown<String>(
+                                              label: 'Sort by',
+                                              value: _sortOrder,
+                                              items: const [
+                                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'amount', child: Text('Amount', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'client', child: Text('Client', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                              ],
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _sortOrder = value ?? 'date';
+                                                });
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Column(
+                                        children: [
+                                          // Filter Dropdown
+                                          AppDropdown<String>(
+                                            label: 'Filter by Status',
+                                            value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                            items: const [
+                                              DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'pending', child: Text('Pending', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue', overflow: TextOverflow.ellipsis)),
+                                            ],
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _selectedFilter = value ?? '';
+                                              });
+                                            },
+                                          ),
+
+                                          const SizedBox(height: AppTheme.spacingMd),
+
+                                          // Sort Dropdown
+                                          AppDropdown<String>(
+                                            label: 'Sort by',
+                                            value: _sortOrder,
+                                            items: const [
+                                              DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'amount', child: Text('Amount', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'client', child: Text('Client', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                            ],
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _sortOrder = value ?? 'date';
+                                              });
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
 
                 // Invoice List

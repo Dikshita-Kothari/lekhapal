@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../components/app_header.dart';
-import '../../components/dashboard_card.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
 
@@ -23,22 +22,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
       duration: const Duration(milliseconds: 1200),
       vsync: this,
     );
-    
-    // Create staggered animations for cards
+
+    // Staggered animations; keep end <= 1.0 to avoid assertion errors.
     _cardAnimations = List.generate(8, (index) {
+      final begin = index * 0.08; // 0.00, 0.08, 0.16, ...
       return Tween<Offset>(
         begin: const Offset(0, 0.3),
         end: Offset.zero,
-      ).animate(CurvedAnimation(
-        parent: _animationController,
-        curve: Interval(
-          index * 0.1,
-          0.6 + index * 0.1,
-          curve: Curves.easeOut,
+      ).animate(
+        CurvedAnimation(
+          parent: _animationController,
+          curve: Interval(begin.clamp(0.0, 1.0), 1.0, curve: Curves.easeOut),
         ),
-      ));
+      );
     });
-    
+
     _animationController.forward();
   }
 
@@ -79,105 +77,129 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               showProfile: false,
               showLogout: false,
             ),
-            
+
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppTheme.spacingXl),
-                child: Column(
-                  children: [
-                    // KPI Overview
-                    SlideTransition(
-                      position: _cardAnimations[0],
-                      child: GridView.count(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: AppTheme.spacingLg,
-                        mainAxisSpacing: AppTheme.spacingLg,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        childAspectRatio: 1.3,
-                        children: [
-                          _KPICard(
-                            value: '\$24,580',
-                            label: 'Total Revenue',
-                            trend: '↗ +15.2%',
-                            trendColor: AppTheme.taxStart,
-                          ),
-                          _KPICard(
-                            value: '89%',
-                            label: 'Collection Rate',
-                            trend: '↗ +3.1%',
-                            trendColor: AppTheme.taxStart,
-                          ),
-                          _KPICard(
-                            value: '\$2,048',
-                            label: 'Avg Invoice',
-                            trend: '↘ -2.8%',
-                            trendColor: AppTheme.statusOverdueText,
-                          ),
-                          _KPICard(
-                            value: '4.2',
-                            label: 'Days to Pay',
-                            trend: '↗ -1.3 days',
-                            trendColor: AppTheme.taxStart,
-                          ),
-                        ],
-                      ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth > 600;
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.all(
+                      isWide ? AppTheme.spacingXxl : AppTheme.spacingXl,
                     ),
-                    
-                    const SizedBox(height: AppTheme.spacingXxxl),
-                    
-                    // Charts Grid
-                    Column(
+                    child: Column(
                       children: [
-                        // Monthly Revenue Trend
+                        // KPI Overview
                         SlideTransition(
-                          position: _cardAnimations[1],
-                          child: _ChartCard(
-                            title: 'Monthly Revenue Trend',
-                            icon: '📈',
-                            description: 'Revenue growth over the last 6 months',
+                          position: _cardAnimations[0],
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isWide = constraints.maxWidth > 600;
+                              final isTall = constraints.maxHeight > 400;
+
+                                                             return GridView.count(
+                                 crossAxisCount: isWide ? 2 : 2,
+                                 crossAxisSpacing: isWide
+                                     ? AppTheme.spacingXl
+                                     : AppTheme.spacingLg,
+                                 mainAxisSpacing: isWide
+                                     ? AppTheme.spacingXl
+                                     : AppTheme.spacingLg,
+                                 shrinkWrap: true,
+                                 physics: const NeverScrollableScrollPhysics(),
+                                 childAspectRatio: isTall ? 1.6 : 1.4, // More space for content
+                                 children: [
+                                  _KPICard(
+                                    value: '\$24,580',
+                                    label: 'Total Revenue',
+                                    trend: '↗ +15.2%',
+                                    trendColor: AppTheme.taxStart,
+                                  ),
+                                  _KPICard(
+                                    value: '89%',
+                                    label: 'Collection Rate',
+                                    trend: '↗ +3.1%',
+                                    trendColor: AppTheme.taxStart,
+                                  ),
+                                  _KPICard(
+                                    value: '\$2,048',
+                                    label: 'Avg Invoice',
+                                    trend: '↘ -2.8%',
+                                    trendColor:
+                                    AppTheme.statusOverdueText,
+                                  ),
+                                  _KPICard(
+                                    value: '4.2',
+                                    label: 'Days to Pay',
+                                    trend: '↗ -1.3 days',
+                                    trendColor: AppTheme.taxStart,
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
-                        
-                        const SizedBox(height: AppTheme.spacingXl),
-                        
-                        // Invoice Status Distribution
-                        SlideTransition(
-                          position: _cardAnimations[2],
-                          child: _ChartCard(
-                            title: 'Invoice Status Distribution',
-                            icon: '🥧',
-                            description: 'Breakdown of paid, pending, and overdue invoices',
-                          ),
-                        ),
-                        
-                        const SizedBox(height: AppTheme.spacingXl),
-                        
-                        // Top Clients by Revenue
-                        SlideTransition(
-                          position: _cardAnimations[3],
-                          child: _ChartCard(
-                            title: 'Top Clients by Revenue',
-                            icon: '📊',
-                            description: 'Your highest-value clients this quarter',
-                          ),
-                        ),
-                        
-                        const SizedBox(height: AppTheme.spacingXl),
-                        
-                        // Service Performance
-                        SlideTransition(
-                          position: _cardAnimations[4],
-                          child: _ChartCard(
-                            title: 'Service Performance',
-                            icon: '🎯',
-                            description: 'Most popular services and items sold',
-                          ),
+
+                                                 SizedBox(height: AppTheme.spacingXxl),
+
+                        // Charts Grid
+                        Column(
+                          children: [
+                            // Monthly Revenue Trend
+                            SlideTransition(
+                              position: _cardAnimations[1],
+                              child: _ChartCard(
+                                title: 'Monthly Revenue Trend',
+                                icon: '📈',
+                                description:
+                                'Revenue growth over the last 6 months',
+                              ),
+                            ),
+
+                            SizedBox(height: AppTheme.spacingXl),
+
+                            // Invoice Status Distribution
+                            SlideTransition(
+                              position: _cardAnimations[2],
+                              child: _ChartCard(
+                                title: 'Invoice Status Distribution',
+                                icon: '🥧',
+                                description:
+                                'Breakdown of paid, pending, and overdue invoices',
+                              ),
+                            ),
+
+                            SizedBox(height: AppTheme.spacingXl),
+
+                            // Top Clients by Revenue
+                            SlideTransition(
+                              position: _cardAnimations[3],
+                              child: _ChartCard(
+                                title: 'Top Clients by Revenue',
+                                icon: '📊',
+                                description:
+                                'Your highest-value clients this quarter',
+                              ),
+                            ),
+
+                            SizedBox(height: AppTheme.spacingXl),
+
+                            // Service Performance
+                            SlideTransition(
+                              position: _cardAnimations[4],
+                              child: _ChartCard(
+                                title: 'Service Performance',
+                                icon: '🎯',
+                                description:
+                                'Most popular services and items sold',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ],
@@ -203,65 +225,92 @@ class _KPICard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.getCardColor(context),
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-        border: Border.all(color: AppTheme.getBorderColor(context)),
-        boxShadow: [AppTheme.getShadow(context)],
-      ),
-      padding: const EdgeInsets.all(AppTheme.spacingXl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: ShaderMask(
-              shaderCallback: (bounds) => AppTheme.primaryGradient.createShader(bounds),
-              child: Text(
-                value,
-                style: const TextStyle(
-                  fontSize: AppTheme.fontSizeXxxl,
-                  fontWeight: AppTheme.fontWeightBold,
-                  color: Colors.white,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 300;
+        final isTall = constraints.maxHeight > 200;
+        
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTheme.getCardColor(context),
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+            border: Border.all(color: AppTheme.getBorderColor(context)),
+            boxShadow: [AppTheme.getShadow(context)],
+          ),
+          padding: EdgeInsets.all(
+            isWide ? AppTheme.spacingXl : AppTheme.spacingLg
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Value with flexible sizing
+              Flexible(
+                child: ShaderMask(
+                  shaderCallback: (bounds) => AppTheme.primaryGradient.createShader(bounds),
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: isWide 
+                        ? (isTall ? AppTheme.fontSizeXxl : AppTheme.fontSizeXl)
+                        : (isTall ? AppTheme.fontSizeXl : AppTheme.fontSizeLg),
+                      fontWeight: AppTheme.fontWeightBold,
+                      color: Colors.white,
+                      height: 1.0, // Tighter line height to prevent overlap
+                    ),
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                 ),
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
               ),
-            ),
-          ),
-          const SizedBox(height: AppTheme.spacingXs),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeXs,
-                color: AppTheme.getSecondaryTextColor(context),
-                fontWeight: AppTheme.fontWeightMedium,
-                letterSpacing: 0.5,
+              
+              // Proper spacing between value and label
+              SizedBox(height: isTall ? AppTheme.spacingMd : AppTheme.spacingSm),
+              
+              // Label with flexible sizing
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: isWide 
+                      ? (isTall ? AppTheme.fontSizeSm : AppTheme.fontSizeXs)
+                      : AppTheme.fontSizeXs,
+                    color: AppTheme.getSecondaryTextColor(context),
+                    fontWeight: AppTheme.fontWeightMedium,
+                    letterSpacing: 0.3,
+                    height: 1.2, // Proper line height
+                  ),
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                ),
               ),
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              maxLines: 2,
-            ),
-          ),
-          const SizedBox(height: AppTheme.spacingXs),
-          Flexible(
-            child: Text(
-              trend,
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeSm,
-                color: trendColor,
-                fontWeight: AppTheme.fontWeightMedium,
+              
+              // Proper spacing between label and trend
+              SizedBox(height: isTall ? AppTheme.spacingMd : AppTheme.spacingSm),
+              
+              // Trend with flexible sizing
+              Flexible(
+                child: Text(
+                  trend,
+                  style: TextStyle(
+                    fontSize: isWide 
+                      ? (isTall ? AppTheme.fontSizeMd : AppTheme.fontSizeSm)
+                      : AppTheme.fontSizeXs,
+                    color: trendColor,
+                    fontWeight: AppTheme.fontWeightMedium,
+                    height: 1.0, // Tighter line height
+                  ),
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
               ),
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -280,65 +329,83 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.getCardColor(context),
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-        border: Border.all(color: AppTheme.getBorderColor(context)),
-        boxShadow: [AppTheme.getShadow(context)],
-      ),
-      padding: const EdgeInsets.all(AppTheme.spacingXxl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeLg,
-              fontWeight: AppTheme.fontWeightSemiBold,
-              color: AppTheme.getTextColor(context),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 500;
+        final isTall = constraints.maxHeight > 300;
+        
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTheme.getCardColor(context),
+            borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+            border: Border.all(color: AppTheme.getBorderColor(context)),
+            boxShadow: [AppTheme.getShadow(context)],
           ),
-          
-          const SizedBox(height: AppTheme.spacingXl),
-          
-          // Chart placeholder
-          Container(
-            height: 200,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppTheme.primaryStart.withOpacity(0.1),
-                  AppTheme.primaryEnd.withOpacity(0.1),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-            ),
-            child: Center(
-              child: Text(
-                icon,
+          padding: EdgeInsets.all(
+            isWide ? AppTheme.spacingXxl : AppTheme.spacingXl
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
                 style: TextStyle(
-                  fontSize: AppTheme.fontSizeGigantic,
-                  color: AppTheme.getSecondaryTextColor(context).withOpacity(0.5),
+                  fontSize: isWide 
+                    ? (isTall ? AppTheme.fontSizeXl : AppTheme.fontSizeLg)
+                    : AppTheme.fontSizeLg,
+                  fontWeight: AppTheme.fontWeightSemiBold,
+                  color: AppTheme.getTextColor(context),
                 ),
               ),
-            ),
+
+              SizedBox(height: isTall ? AppTheme.spacingXl : AppTheme.spacingLg),
+
+              // Chart placeholder with responsive height
+              Container(
+                height: isTall ? 250 : 180,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppTheme.primaryStart.withOpacity(0.1),
+                      AppTheme.primaryEnd.withOpacity(0.1),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                ),
+                child: Center(
+                  child: Text(
+                    icon,
+                    style: TextStyle(
+                      fontSize: isWide 
+                        ? (isTall ? AppTheme.fontSizeGigantic : AppTheme.fontSizeXxxl)
+                        : AppTheme.fontSizeXxl,
+                      color: AppTheme.getSecondaryTextColor(context).withOpacity(0.5),
+                    ),
+                  ),
+                ),
+              ),
+
+              SizedBox(height: isTall ? AppTheme.spacingLg : AppTheme.spacingMd),
+
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: isWide 
+                    ? (isTall ? AppTheme.fontSizeMd : AppTheme.fontSizeSm)
+                    : AppTheme.fontSizeSm,
+                  color: AppTheme.getSecondaryTextColor(context),
+                  height: 1.3,
+                ),
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+              ),
+            ],
           ),
-          
-          const SizedBox(height: AppTheme.spacingLg),
-          
-          Text(
-            description,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeSm,
-              color: AppTheme.getSecondaryTextColor(context),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
