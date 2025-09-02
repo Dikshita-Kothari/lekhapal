@@ -95,7 +95,8 @@ class _SplashScreenState extends State<SplashScreen>
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: AppTheme.primaryGradient,
+          // gradient: AppTheme.primaryGradient,
+          color: Color(0xff0d1b2a),
         ),
         child: SafeArea(
           child: Center(
@@ -116,14 +117,15 @@ class _SplashScreenState extends State<SplashScreen>
                           color: Colors.white.withOpacity(0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Center(
-                          child: Text(
-                            '📄',
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeMassive,
-                              color: Colors.white,
-                            ),
-                          ),
+                        child: Center(
+                          child: Image.asset("assets/media/image/logo_icon_no_bg (1).png"),
+                          // child: Text(
+                          //   '📄',
+                          //   style: TextStyle(
+                          //     fontSize: AppTheme.fontSizeMassive,
+                          //     color: Colors.white,
+                          //   ),
+                          // ),
                         ),
                       ),
                     );
@@ -138,7 +140,7 @@ class _SplashScreenState extends State<SplashScreen>
                   child: SlideTransition(
                     position: _textSlideAnimation,
                     child: const Text(
-                      'Invoice Generator',
+                      'Invoyce',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeXxxl,
                         fontWeight: AppTheme.fontWeightBold,
@@ -156,10 +158,10 @@ class _SplashScreenState extends State<SplashScreen>
                   child: SlideTransition(
                     position: _textSlideAnimation,
                     child: Text(
-                      'Professional invoicing made simple',
+                      'SMART BILLING, SIMPLE ACCOUNTING',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeMd,
-                        color: Colors.white.withOpacity(0.8),
+                        color: Color(0xff8B53FF),
                       ),
                     ),
                   ),

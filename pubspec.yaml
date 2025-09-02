@@ -22,15 +22,14 @@ flutter_native_splash:
   android: true
   ios: true
 
-  color: "#203A50"
-  image: "assets/media/image/half_logo-no_bg.png"
-  branding: "assets/media/image/branding.png"
+  color: "#0d1b2a"
+  image: "assets/media/image/logo_icon_no_bg (1).png"
+  branding: "assets/media/image/branding_image.png"
   branding_bottom_padding_ios: 35
   android_12:
-    color: "#203A50"
-#    image: "assets/media/image/logo_no_bg_and12.png"
-    image: "assets/media/image/half_logo_and12.png"
-    branding: "assets/media/image/branding.png"
+    color: "#0d1b2a"
+    image: "assets/media/image/logo_and_12.png"
+    branding: "assets/media/image/branding_image.png"
 
 
 # For information on the generic Dart part of this file, see the
