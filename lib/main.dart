@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lekhapal/app/presentation/views/dashboard.dart';
-import 'package:lekhapal/app/theme/app_theme.dart';
-import 'app/new/invoice_app.dart';
-import 'app/presentation/views/splash_screen.dart';
+import 'app/invoice_app.dart';
+import 'app/screens/splash_screen.dart';
+import 'app/theme/app_theme.dart';
 
 void main() {
   runApp(InvoiceApp());

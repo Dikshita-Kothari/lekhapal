@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lekhapal/app/new/screens/clients/client_list_screen.dart';
-import 'package:lekhapal/app/new/screens/transports/transport_list_screen.dart';
+import 'package:lekhapal/app/screens/clients/client_list_screen.dart';
+import 'package:lekhapal/app/screens/items/item_list_screen.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/list_item.dart';
@@ -9,14 +9,14 @@ import '../../components/status_chip.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
 
-class ItemListScreen extends StatefulWidget {
-  const ItemListScreen({Key? key}) : super(key: key);
+class TransportListScreen extends StatefulWidget {
+  const TransportListScreen({Key? key}) : super(key: key);
 
   @override
-  State<ItemListScreen> createState() => _ItemListScreenState();
+  State<TransportListScreen> createState() => _TransportListScreenState();
 }
 
-class _ItemListScreenState extends State<ItemListScreen>
+class _TransportListScreenState extends State<TransportListScreen>
     with TickerProviderStateMixin {
   String _searchQuery = '';
   String _selectedFilter = '';
@@ -26,46 +26,33 @@ class _ItemListScreenState extends State<ItemListScreen>
   late Animation<double> _fabScaleAnimation;
 
   // Sample data - replace with actual data from your backend
-  final List<Map<String, dynamic>> _items = [
+  final List<Map<String, dynamic>> _transports = [
     {
       'id': '1',
-      'name': 'Laptop Computer',
-      'description': 'High-performance laptop for business use',
-      'price': 50000.0,
-      'unit': 'piece',
-      'category': 'Electronics',
+      'name': 'Blue Dart Express',
+      'contact': '+91 9876543210',
+      'email': 'contact@bluedart.com',
+      'address': 'Mumbai, Maharashtra',
       'status': 'active',
       'createdAt': '2024-01-15',
     },
     {
       'id': '2',
-      'name': 'Office Chair',
-      'description': 'Ergonomic office chair with lumbar support',
-      'price': 15000.0,
-      'unit': 'piece',
-      'category': 'Furniture',
+      'name': 'DTDC Courier',
+      'contact': '+91 9876543211',
+      'email': 'info@dtdc.com',
+      'address': 'Delhi, NCR',
       'status': 'active',
       'createdAt': '2024-01-20',
     },
     {
       'id': '3',
-      'name': 'Wireless Mouse',
-      'description': 'Bluetooth wireless mouse with precision tracking',
-      'price': 2500.0,
-      'unit': 'piece',
-      'category': 'Electronics',
+      'name': 'FedEx India',
+      'contact': '+91 9876543212',
+      'email': 'support@fedex.in',
+      'address': 'Bangalore, Karnataka',
       'status': 'inactive',
       'createdAt': '2024-01-25',
-    },
-    {
-      'id': '4',
-      'name': 'Desk Lamp',
-      'description': 'LED desk lamp with adjustable brightness',
-      'price': 3500.0,
-      'unit': 'piece',
-      'category': 'Furniture',
-      'status': 'active',
-      'createdAt': '2024-01-30',
     },
   ];
 
@@ -99,12 +86,12 @@ class _ItemListScreenState extends State<ItemListScreen>
     }
   }
 
-  void _navigateToAddItem() {
-    Navigator.of(context).pushNamed('/add-item');
+  void _navigateToAddTransport() {
+    Navigator.of(context).pushNamed('/add-transport');
   }
 
-  void _navigateToItemDetails(Map<String, dynamic> item) {
-    Navigator.of(context).pushNamed('/item-details', arguments: item);
+  void _navigateToTransportDetails(Map<String, dynamic> transport) {
+    Navigator.of(context).pushNamed('/transport-details', arguments: transport);
   }
 
   void _navigateToProfile() {
@@ -115,23 +102,23 @@ class _ItemListScreenState extends State<ItemListScreen>
     Navigator.of(context).pushReplacementNamed('/login');
   }
 
-  List<Map<String, dynamic>> get _filteredItems {
-    var filtered = _items.where((item) {
-      final matchesSearch = item['name']
+  List<Map<String, dynamic>> get _filteredTransports {
+    var filtered = _transports.where((transport) {
+      final matchesSearch = transport['name']
           .toString()
           .toLowerCase()
           .contains(_searchQuery.toLowerCase()) ||
-          item['description']
+          transport['contact']
               .toString()
               .toLowerCase()
               .contains(_searchQuery.toLowerCase()) ||
-          item['category']
+          transport['email']
               .toString()
               .toLowerCase()
               .contains(_searchQuery.toLowerCase());
 
       final matchesFilter = _selectedFilter.isEmpty ||
-          item['status'] == _selectedFilter;
+          transport['status'] == _selectedFilter;
 
       return matchesSearch && matchesFilter;
     }).toList();
@@ -141,8 +128,6 @@ class _ItemListScreenState extends State<ItemListScreen>
       switch (_sortOrder) {
         case 'name':
           return a['name'].compareTo(b['name']);
-        case 'price':
-          return (b['price'] as double).compareTo(a['price'] as double);
         case 'date':
           return b['createdAt'].compareTo(a['createdAt']);
         case 'status':
@@ -166,7 +151,7 @@ class _ItemListScreenState extends State<ItemListScreen>
               children: [
                 // Header
                 AppHeader(
-                  title: 'Items',
+                  title: 'Transports',
                   showBackButton: true,
                   isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
                   showThemeToggle: false,
@@ -186,7 +171,7 @@ class _ItemListScreenState extends State<ItemListScreen>
                         children: [
                           // Search Bar
                           AppSearchInput(
-                            hint: 'Search items...',
+                            hint: 'Search transports...',
                             onChanged: (value) {
                               setState(() {
                                 _searchQuery = value;
@@ -247,7 +232,6 @@ class _ItemListScreenState extends State<ItemListScreen>
                                               value: _sortOrder,
                                               items: const [
                                                 DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'price', child: Text('Price', overflow: TextOverflow.ellipsis)),
                                                 DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
                                                 DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
                                               ],
@@ -286,7 +270,6 @@ class _ItemListScreenState extends State<ItemListScreen>
                                             value: _sortOrder,
                                             items: const [
                                               DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'price', child: Text('Price', overflow: TextOverflow.ellipsis)),
                                               DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
                                               DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
                                             ],
@@ -308,42 +291,42 @@ class _ItemListScreenState extends State<ItemListScreen>
                   },
                 ),
 
-                // Item List
+                // Transport List
                 Expanded(
-                  child: _filteredItems.isEmpty
+                  child: _filteredTransports.isEmpty
                       ? const EmptyState(
-                          icon: '📦',
-                          message: 'No Items Found\nAdd your first item to get started',
+                          icon: '🚚',
+                          message: 'No Transports Found\nAdd your first transport to get started',
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppTheme.spacingLg,
                           ),
-                          itemCount: _filteredItems.length,
+                          itemCount: _filteredTransports.length,
                           itemBuilder: (context, index) {
-                            final item = _filteredItems[index];
+                            final transport = _filteredTransports[index];
                             return Padding(
                               padding: const EdgeInsets.only(
                                 bottom: AppTheme.spacingMd,
                               ),
                               child: ListItem(
-                                title: item['name'],
-                                subtitle: '₹${item['price'].toStringAsFixed(0)} • ${item['category']}',
+                                title: transport['name'],
+                                subtitle: transport['contact'],
                                 trailing: StatusChip(
-                                  status: item['status'],
+                                  status: transport['status'],
                                 ),
-                                onTap: () => _navigateToItemDetails(item),
+                                onTap: () => _navigateToTransportDetails(transport),
                                 leading: Container(
                                   width: 50,
                                   height: 50,
                                   decoration: BoxDecoration(
-                                    gradient: AppTheme.warningGradient,
+                                    gradient: AppTheme.secondaryGradient,
                                     borderRadius: BorderRadius.circular(
                                       AppTheme.borderRadiusMedium,
                                     ),
                                   ),
                                   child: const Icon(
-                                    Icons.inventory_2,
+                                    Icons.local_shipping,
                                     color: Colors.white,
                                     size: 24,
                                   ),
@@ -367,7 +350,7 @@ class _ItemListScreenState extends State<ItemListScreen>
               child: ScaleTransition(
                 scale: _fabScaleAnimation,
                 child: AppFloatingActionButton(
-                  onPressed: _navigateToAddItem,
+                  onPressed: _navigateToAddTransport,
                   icon: '+',
                 ),
               ),
@@ -376,18 +359,18 @@ class _ItemListScreenState extends State<ItemListScreen>
         ],
       ),
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 2,
+        currentIndex: 1,
         onTap: (index) {
-          if (index == 2) return;
+          if (index == 1) return;
           if (index == 0) {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(builder: (_) => const ClientListScreen()),
             );
-          } else if (index == 1) {
+          } else if (index == 2) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (_) => const TransportListScreen()),
+              MaterialPageRoute(builder: (_) => const ItemListScreen()),
             );
           }
         },

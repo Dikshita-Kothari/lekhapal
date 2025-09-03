@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lekhapal/app/new/screens/items/item_list_screen.dart';
-import 'package:lekhapal/app/new/screens/transports/transport_list_screen.dart';
+import 'package:lekhapal/app/screens/items/item_list_screen.dart';
+import 'package:lekhapal/app/screens/transports/transport_list_screen.dart';
 import '../../components/app_button.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
