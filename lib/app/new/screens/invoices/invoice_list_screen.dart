@@ -235,7 +235,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                                           Expanded(
                                             child: AppDropdown<String>(
                                               label: 'Filter by Status',
-                                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                              value: _selectedFilter,
                                               items: const [
                                                 DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
                                                 DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
@@ -277,7 +277,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                                           // Filter Dropdown
                                           AppDropdown<String>(
                                             label: 'Filter by Status',
-                                            value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                            value: _selectedFilter,
                                             items: const [
                                               DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
                                               DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),

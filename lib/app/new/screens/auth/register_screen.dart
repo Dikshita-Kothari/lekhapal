@@ -108,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                       padding: const EdgeInsets.all(AppTheme.spacingHuge),
                       child: Form(
                         key: _formKey,
-                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        autovalidateMode: AutovalidateMode.disabled,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -158,6 +158,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               label: 'Full Name',
                               hint: 'Enter your full name',
                               controller: _nameController,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your full name';
@@ -177,6 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               hint: 'Enter your email',
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your email';
@@ -197,6 +199,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               label: 'Company',
                               hint: 'Enter company name',
                               controller: _companyController,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your company name';
@@ -213,6 +216,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               hint: 'Create a password',
                               controller: _passwordController,
                               obscureText: true,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Please enter a password';
@@ -233,6 +237,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               hint: 'Confirm your password',
                               controller: _confirmPasswordController,
                               obscureText: true,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Please confirm your password';

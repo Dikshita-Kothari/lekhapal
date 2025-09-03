@@ -106,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen>
                       padding: const EdgeInsets.all(AppTheme.spacingHuge),
                       child: Form(
                         key: _formKey,
-                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        autovalidateMode: AutovalidateMode.disabled,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -164,6 +164,7 @@ class _LoginScreenState extends State<LoginScreen>
                               hint: 'Enter your email',
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your email';
@@ -185,6 +186,7 @@ class _LoginScreenState extends State<LoginScreen>
                               hint: 'Enter your password',
                               controller: _passwordController,
                               obscureText: true,
+                              validateOnUnfocus: true,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Please enter your password';

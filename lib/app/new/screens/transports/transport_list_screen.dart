@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lekhapal/app/new/screens/clients/client_list_screen.dart';
+import 'package:lekhapal/app/new/screens/items/item_list_screen.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/list_item.dart';
@@ -207,7 +209,7 @@ class _TransportListScreenState extends State<TransportListScreen>
                                           Expanded(
                                             child: AppDropdown<String>(
                                               label: 'Filter by Status',
-                                              value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                              value: _selectedFilter,
                                               items: const [
                                                 DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
                                                 DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
@@ -247,7 +249,7 @@ class _TransportListScreenState extends State<TransportListScreen>
                                           // Filter Dropdown
                                           AppDropdown<String>(
                                             label: 'Filter by Status',
-                                            value: _selectedFilter.isEmpty ? null : _selectedFilter,
+                                            value: _selectedFilter,
                                             items: const [
                                               DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
                                               DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
@@ -354,6 +356,28 @@ class _TransportListScreenState extends State<TransportListScreen>
               ),
             ),
           ),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 1,
+        onTap: (index) {
+          if (index == 1) return;
+          if (index == 0) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ClientListScreen()),
+            );
+          } else if (index == 2) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ItemListScreen()),
+            );
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.people_alt), label: 'Clients'),
+          BottomNavigationBarItem(icon: Icon(Icons.local_shipping), label: 'Transports'),
+          BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'Items'),
         ],
       ),
     );

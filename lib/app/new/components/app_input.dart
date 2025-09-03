@@ -16,6 +16,7 @@ class AppInput extends StatefulWidget {
   final Widget? prefixIcon;
   final int maxLines;
   final List<TextInputFormatter>? inputFormatters;
+  final bool validateOnUnfocus;
 
   const AppInput({
     Key? key,
@@ -32,6 +33,7 @@ class AppInput extends StatefulWidget {
     this.prefixIcon,
     this.maxLines = 1,
     this.inputFormatters,
+    this.validateOnUnfocus = false,
   }) : super(key: key);
 
   @override
@@ -42,6 +44,7 @@ class _AppInputState extends State<AppInput> {
   late TextEditingController _controller;
   late FocusNode _focusNode;
   bool _isFocused = false;
+  final GlobalKey<FormFieldState> _fieldKey = GlobalKey<FormFieldState>();
 
   @override
   void initState() {
@@ -52,6 +55,9 @@ class _AppInputState extends State<AppInput> {
       setState(() {
         _isFocused = _focusNode.hasFocus;
       });
+      if (!_focusNode.hasFocus && widget.validateOnUnfocus) {
+        _fieldKey.currentState?.validate();
+      }
     });
   }
 
@@ -82,9 +88,16 @@ class _AppInputState extends State<AppInput> {
           duration: AppTheme.animationDurationFast,
           transform: Matrix4.translationValues(0, _isFocused ? -2 : 0, 0),
           child: TextFormField(
+            key: _fieldKey,
             controller: _controller,
             focusNode: _focusNode,
-            onChanged: widget.onChanged,
+            onChanged: (value) {
+              widget.onChanged?.call(value);
+              // If there is an existing error, re-validate on change to clear it when fixed
+              if (widget.validateOnUnfocus && (_fieldKey.currentState?.hasError ?? false)) {
+                _fieldKey.currentState?.validate();
+              }
+            },
             keyboardType: widget.keyboardType,
             obscureText: widget.obscureText,
             enabled: widget.enabled,

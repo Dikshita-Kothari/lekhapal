@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lekhapal/app/new/screens/items/item_list_screen.dart';
+import 'package:lekhapal/app/new/screens/transports/transport_list_screen.dart';
 import '../../components/app_button.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
@@ -18,7 +20,7 @@ class _ClientListScreenState extends State<ClientListScreen>
     with TickerProviderStateMixin {
   String _searchQuery = '';
   String _selectedFilter = '';
-  String _sortOrder = 'name';
+  String _sortOption = 'name_asc';
   bool _isSearchFocused = false;
   
   late AnimationController _animationController;
@@ -124,13 +126,23 @@ class _ClientListScreenState extends State<ClientListScreen>
       return matchesSearch && matchesFilter;
     }).toList();
 
-    // Sort clients
+    // Sort clients based on selected sort option
     filtered.sort((a, b) {
-      switch (_sortOrder) {
-        case 'name':
-          return a['name'].compareTo(b['name']);
-        case 'email':
-          return a['email'].compareTo(b['email']);
+      switch (_sortOption) {
+        case 'name_asc':
+          return a['name'].toString().toLowerCase().compareTo(b['name'].toString().toLowerCase());
+        case 'name_desc':
+          return b['name'].toString().toLowerCase().compareTo(a['name'].toString().toLowerCase());
+        case 'email_asc':
+          return a['email'].toString().toLowerCase().compareTo(b['email'].toString().toLowerCase());
+        case 'email_desc':
+          return b['email'].toString().toLowerCase().compareTo(a['email'].toString().toLowerCase());
+        case 'status_active_first':
+          // Active before inactive
+          return (a['status'] == 'active' ? 0 : 1).compareTo(b['status'] == 'active' ? 0 : 1);
+        case 'status_inactive_first':
+          // Inactive before active
+          return (a['status'] == 'inactive' ? 0 : 1).compareTo(b['status'] == 'inactive' ? 0 : 1);
         default:
           return 0;
       }
@@ -234,15 +246,24 @@ class _ClientListScreenState extends State<ClientListScreen>
                                                   
                                                   Expanded(
                                                     flex: 1,
-                                                    child: AppButton(
-                                                      text: 'Sort A-Z',
-                                                      onPressed: () {
+                                                    child: AppDropdown<String>(
+                                                      label: 'Sort by',
+                                                      hint: 'Choose order',
+                                                      value: _sortOption,
+                                                      items: const [
+                                                        DropdownMenuItem(value: 'name_asc', child: Text('Name (A–Z)', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'name_desc', child: Text('Name (Z–A)', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'email_asc', child: Text('Email (A–Z)', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'email_desc', child: Text('Email (Z–A)', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'status_active_first', child: Text('Status (Active first)', overflow: TextOverflow.ellipsis)),
+                                                        DropdownMenuItem(value: 'status_inactive_first', child: Text('Status (Inactive first)', overflow: TextOverflow.ellipsis)),
+                                                      ],
+                                                      onChanged: (value) {
+                                                        if (value == null) return;
                                                         setState(() {
-                                                          _sortOrder = _sortOrder == 'name' ? 'email' : 'name';
+                                                          _sortOption = value;
                                                         });
                                                       },
-                                                      gradient: AppTheme.primaryGradient,
-                                                      height: 50,
                                                     ),
                                                   ),
                                                 ],
@@ -267,18 +288,24 @@ class _ClientListScreenState extends State<ClientListScreen>
                                                   
                                                   const SizedBox(height: AppTheme.spacingLg),
                                                   
-                                                  SizedBox(
-                                                    width: double.infinity,
-                                                    child: AppButton(
-                                                      text: 'Sort A-Z',
-                                                      onPressed: () {
-                                                        setState(() {
-                                                          _sortOrder = _sortOrder == 'name' ? 'email' : 'name';
-                                                        });
-                                                      },
-                                                      gradient: AppTheme.primaryGradient,
-                                                      height: 50,
-                                                    ),
+                                                  AppDropdown<String>(
+                                                    label: 'Sort by',
+                                                    hint: 'Choose order',
+                                                    value: _sortOption,
+                                                    items: const [
+                                                      DropdownMenuItem(value: 'name_asc', child: Text('Name (A–Z)', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'name_desc', child: Text('Name (Z–A)', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'email_asc', child: Text('Email (A–Z)', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'email_desc', child: Text('Email (Z–A)', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'status_active_first', child: Text('Status (Active first)', overflow: TextOverflow.ellipsis)),
+                                                      DropdownMenuItem(value: 'status_inactive_first', child: Text('Status (Inactive first)', overflow: TextOverflow.ellipsis)),
+                                                    ],
+                                                    onChanged: (value) {
+                                                      if (value == null) return;
+                                                      setState(() {
+                                                        _sortOption = value;
+                                                      });
+                                                    },
                                                   ),
                                                 ],
                                               ),
@@ -350,6 +377,28 @@ class _ClientListScreenState extends State<ClientListScreen>
               ),
             ),
           ),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 0,
+        onTap: (index) {
+          if (index == 0) return;
+          if (index == 1) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const TransportListScreen()),
+            );
+          } else if (index == 2) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ItemListScreen()),
+            );
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.people_alt), label: 'Clients'),
+          BottomNavigationBarItem(icon: Icon(Icons.local_shipping), label: 'Transports'),
+          BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'Items'),
         ],
       ),
     );
