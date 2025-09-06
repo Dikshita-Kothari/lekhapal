@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:lekhapal/app/providers/theme_provider.dart';
+import '../../components/app_button.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
-import '../../components/app_button.dart';
+import '../../components/app_dropdown.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/client_controller.dart';
+import '../../models/client.dart';
 
 class AddClientForm extends StatefulWidget {
-  final Map<String, dynamic>? client;
+  final Client? client;
   final bool isEdit;
 
   const AddClientForm({
@@ -23,31 +27,26 @@ class _AddClientFormState extends State<AddClientForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _companyController = TextEditingController();
+  final _mobileNoController = TextEditingController();
   final _addressController = TextEditingController();
-  final _cityController = TextEditingController();
+  final _gstNoController = TextEditingController();
   final _stateController = TextEditingController();
-  final _zipController = TextEditingController();
-  final _countryController = TextEditingController();
   
-  String _status = 'active';
   bool _isLoading = false;
+  late final ClientController _clientController;
 
   @override
   void initState() {
     super.initState();
+    _clientController = Get.find<ClientController>();
+    
     if (widget.isEdit && widget.client != null) {
-      _nameController.text = widget.client!['name'] ?? '';
-      _emailController.text = widget.client!['email'] ?? '';
-      _phoneController.text = widget.client!['phone'] ?? '';
-      _companyController.text = widget.client!['company'] ?? '';
-      _addressController.text = widget.client!['address'] ?? '';
-      _cityController.text = widget.client!['city'] ?? '';
-      _stateController.text = widget.client!['state'] ?? '';
-      _zipController.text = widget.client!['zip'] ?? '';
-      _countryController.text = widget.client!['country'] ?? '';
-      _status = widget.client!['status'] ?? 'active';
+      _nameController.text = widget.client!.name;
+      _emailController.text = widget.client!.email ?? '';
+      _mobileNoController.text = widget.client!.mobileNo ?? '';
+      _addressController.text = widget.client!.address ?? '';
+      _gstNoController.text = widget.client!.gstNo ?? '';
+      _stateController.text = widget.client!.state ?? '';
     }
   }
 
@@ -55,57 +54,48 @@ class _AddClientFormState extends State<AddClientForm> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _phoneController.dispose();
-    _companyController.dispose();
+    _mobileNoController.dispose();
     _addressController.dispose();
-    _cityController.dispose();
+    _gstNoController.dispose();
     _stateController.dispose();
-    _zipController.dispose();
-    _countryController.dispose();
     super.dispose();
   }
 
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
-  void _saveClient() async {
+  Future<void> _saveClient() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
     });
 
-    // Simulate API call
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      final client = Client(
+        id: widget.client?.id,
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+        mobileNo: _mobileNoController.text.trim().isEmpty ? null : _mobileNoController.text.trim(),
+        address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
+        gstNo: _gstNoController.text.trim().isEmpty ? null : _gstNoController.text.trim(),
+        state: _stateController.text.trim().isEmpty ? null : _stateController.text.trim(),
+      );
 
-    setState(() {
-      _isLoading = false;
-    });
+      bool success;
+      if (widget.isEdit) {
+        success = await _clientController.updateClient(client);
+      } else {
+        success = await _clientController.addClient(client);
+      }
 
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(widget.isEdit ? 'Client updated successfully!' : 'Client added successfully!'),
-        backgroundColor: AppTheme.successStart,
-      ),
-    );
-
-    Navigator.pop(context, {
-      'name': _nameController.text,
-      'email': _emailController.text,
-      'phone': _phoneController.text,
-      'company': _companyController.text,
-      'address': _addressController.text,
-      'city': _cityController.text,
-      'state': _stateController.text,
-      'zip': _zipController.text,
-      'country': _countryController.text,
-      'status': _status,
-    });
+      if (success) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to save client: ${e.toString()}');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -134,7 +124,7 @@ class _AddClientFormState extends State<AddClientForm> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Basic Information Section
-                      _buildSectionHeader('Basic Information'),
+                      _buildSectionHeader('Client Information'),
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       AppInput(
@@ -154,14 +144,13 @@ class _AddClientFormState extends State<AddClientForm> {
                       AppInput(
                         controller: _emailController,
                         label: 'Email Address',
-                        hint: 'Enter email address',
+                        hint: 'Enter email address (optional)',
                         keyboardType: TextInputType.emailAddress,
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter email address';
-                          }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                            return 'Please enter a valid email address';
+                          if (value != null && value.isNotEmpty) {
+                            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                              return 'Please enter a valid email address';
+                            }
                           }
                           return null;
                         },
@@ -170,52 +159,19 @@ class _AddClientFormState extends State<AddClientForm> {
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       AppInput(
-                        controller: _phoneController,
-                        label: 'Phone Number',
-                        hint: 'Enter phone number',
+                        controller: _mobileNoController,
+                        label: 'Mobile Number',
+                        hint: 'Enter mobile number (optional)',
                         keyboardType: TextInputType.phone,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter phone number';
-                          }
-                          return null;
-                        },
                       ),
                       
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _companyController,
-                        label: 'Company',
-                        hint: 'Enter company name',
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppDropdown<String>(
-                        label: 'Status',
-                        value: _status,
-                        items: const [
-                          DropdownMenuItem(value: 'active', child: Text('Active')),
-                          DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
-                        ],
-                        onChanged: (value) {
-                          setState(() {
-                            _status = value ?? 'active';
-                          });
-                        },
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXl),
-                      
-                      // Address Information Section
-                      _buildSectionHeader('Address Information'),
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       AppInput(
                         controller: _addressController,
-                        label: 'Street Address',
-                        hint: 'Enter street address',
+                        label: 'Address',
+                        hint: 'Enter complete address (optional)',
+                        maxLines: 3,
                       ),
                       
                       const SizedBox(height: AppTheme.spacingLg),
@@ -224,9 +180,9 @@ class _AddClientFormState extends State<AddClientForm> {
                         children: [
                           Expanded(
                             child: AppInput(
-                              controller: _cityController,
-                              label: 'City',
-                              hint: 'Enter city',
+                              controller: _gstNoController,
+                              label: 'GST Number',
+                              hint: 'Enter GST number (optional)',
                             ),
                           ),
                           const SizedBox(width: AppTheme.spacingLg),
@@ -234,29 +190,7 @@ class _AddClientFormState extends State<AddClientForm> {
                             child: AppInput(
                               controller: _stateController,
                               label: 'State',
-                              hint: 'Enter state',
-                            ),
-                          ),
-                        ],
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppInput(
-                              controller: _zipController,
-                              label: 'ZIP Code',
-                              hint: 'Enter ZIP code',
-                            ),
-                          ),
-                          const SizedBox(width: AppTheme.spacingLg),
-                          Expanded(
-                            child: AppInput(
-                              controller: _countryController,
-                              label: 'Country',
-                              hint: 'Enter country',
+                              hint: 'Enter state (optional)',
                             ),
                           ),
                         ],

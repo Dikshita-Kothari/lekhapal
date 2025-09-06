@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:lekhapal/app/providers/theme_provider.dart';
+import '../../components/app_button.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
-import '../../components/app_button.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/transport_controller.dart';
+import '../../models/transport.dart';
 
 class AddTransportForm extends StatefulWidget {
-  final Map<String, dynamic>? transport;
+  final Transport? transport;
   final bool isEdit;
 
   const AddTransportForm({
@@ -22,90 +25,60 @@ class AddTransportForm extends StatefulWidget {
 class _AddTransportFormState extends State<AddTransportForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _typeController = TextEditingController();
-  final _capacityController = TextEditingController();
-  final _driverNameController = TextEditingController();
-  final _driverPhoneController = TextEditingController();
-  final _licensePlateController = TextEditingController();
-  final _registrationNumberController = TextEditingController();
-  final _insuranceNumberController = TextEditingController();
-  final _notesController = TextEditingController();
+  final _noController = TextEditingController();
   
-  String _status = 'active';
   bool _isLoading = false;
+  late final TransportController _transportController;
 
   @override
   void initState() {
     super.initState();
+    _transportController = Get.find<TransportController>();
+    
     if (widget.isEdit && widget.transport != null) {
-      _nameController.text = widget.transport!['name'] ?? '';
-      _typeController.text = widget.transport!['type'] ?? '';
-      _capacityController.text = widget.transport!['capacity'] ?? '';
-      _driverNameController.text = widget.transport!['driverName'] ?? '';
-      _driverPhoneController.text = widget.transport!['driverPhone'] ?? '';
-      _licensePlateController.text = widget.transport!['licensePlate'] ?? '';
-      _registrationNumberController.text = widget.transport!['registrationNumber'] ?? '';
-      _insuranceNumberController.text = widget.transport!['insuranceNumber'] ?? '';
-      _notesController.text = widget.transport!['notes'] ?? '';
-      _status = widget.transport!['status'] ?? 'active';
+      _nameController.text = widget.transport!.name;
+      _noController.text = widget.transport!.no ?? '';
     }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _typeController.dispose();
-    _capacityController.dispose();
-    _driverNameController.dispose();
-    _driverPhoneController.dispose();
-    _licensePlateController.dispose();
-    _registrationNumberController.dispose();
-    _insuranceNumberController.dispose();
-    _notesController.dispose();
+    _noController.dispose();
     super.dispose();
   }
 
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
-  void _saveTransport() async {
+  Future<void> _saveTransport() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
     });
 
-    // Simulate API call
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      final transport = Transport(
+        id: widget.transport?.id,
+        name: _nameController.text.trim(),
+        no: _noController.text.trim().isEmpty ? null : _noController.text.trim(),
+      );
 
-    setState(() {
-      _isLoading = false;
-    });
+      bool success;
+      if (widget.isEdit) {
+        success = await _transportController.updateTransport(transport);
+      } else {
+        success = await _transportController.addTransport(transport);
+      }
 
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(widget.isEdit ? 'Transport updated successfully!' : 'Transport added successfully!'),
-        backgroundColor: AppTheme.successStart,
-      ),
-    );
-
-    Navigator.pop(context, {
-      'name': _nameController.text,
-      'type': _typeController.text,
-      'capacity': _capacityController.text,
-      'driverName': _driverNameController.text,
-      'driverPhone': _driverPhoneController.text,
-      'licensePlate': _licensePlateController.text,
-      'registrationNumber': _registrationNumberController.text,
-      'insuranceNumber': _insuranceNumberController.text,
-      'notes': _notesController.text,
-      'status': _status,
-    });
+      if (success) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to save transport: ${e.toString()}');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -140,9 +113,9 @@ class _AddTransportFormState extends State<AddTransportForm> {
                       AppInput(
                         controller: _nameController,
                         label: 'Transport Name',
-                        hint: 'Enter transport name',
+                        hint: 'Enter transport/company name',
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Please enter transport name';
                           }
                           return null;
@@ -152,108 +125,49 @@ class _AddTransportFormState extends State<AddTransportForm> {
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       AppInput(
-                        controller: _typeController,
-                        label: 'Transport Type',
-                        hint: 'e.g., Truck, Van, Ship, Plane',
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter transport type';
-                          }
-                          return null;
-                        },
+                        controller: _noController,
+                        label: 'Vehicle Number',
+                        hint: 'Enter vehicle number (optional)',
                       ),
                       
+                      const SizedBox(height: AppTheme.spacingXxl),
+                      
+                      // Preview Section
+                      _buildSectionHeader('Preview'),
                       const SizedBox(height: AppTheme.spacingLg),
                       
-                      AppInput(
-                        controller: _capacityController,
-                        label: 'Capacity',
-                        hint: 'e.g., 1000 kg, 50 passengers',
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter capacity';
-                          }
-                          return null;
-                        },
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppDropdown<String>(
-                        label: 'Status',
-                        value: _status,
-                        items: const [
-                          DropdownMenuItem(value: 'active', child: Text('Active')),
-                          DropdownMenuItem(value: 'maintenance', child: Text('Under Maintenance')),
-                          DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
-                        ],
-                        onChanged: (value) {
-                          setState(() {
-                            _status = value ?? 'active';
-                          });
-                        },
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXl),
-                      
-                      // Driver Information Section
-                      _buildSectionHeader('Driver Information'),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _driverNameController,
-                        label: 'Driver Name',
-                        hint: 'Enter driver name',
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _driverPhoneController,
-                        label: 'Driver Phone',
-                        hint: 'Enter driver phone number',
-                        keyboardType: TextInputType.phone,
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXl),
-                      
-                      // Registration Information Section
-                      _buildSectionHeader('Registration Information'),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _licensePlateController,
-                        label: 'License Plate',
-                        hint: 'Enter license plate number',
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _registrationNumberController,
-                        label: 'Registration Number',
-                        hint: 'Enter registration number',
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _insuranceNumberController,
-                        label: 'Insurance Number',
-                        hint: 'Enter insurance number',
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXl),
-                      
-                      // Additional Information Section
-                      _buildSectionHeader('Additional Information'),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      AppInput(
-                        controller: _notesController,
-                        label: 'Notes',
-                        hint: 'Enter any additional notes',
-                        maxLines: 3,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppTheme.spacingLg),
+                        decoration: BoxDecoration(
+                          color: AppTheme.getCardColor(context),
+                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                          border: Border.all(color: AppTheme.getBorderColor(context)),
+                          boxShadow: [AppTheme.getShadow(context)],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _nameController.text.isEmpty ? 'Transport Name' : _nameController.text,
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeLg,
+                                fontWeight: AppTheme.fontWeightSemiBold,
+                                color: AppTheme.getTextColor(context),
+                              ),
+                            ),
+                            if (_noController.text.isNotEmpty) ...[
+                              const SizedBox(height: AppTheme.spacingXs),
+                              Text(
+                                'Vehicle: ${_noController.text}',
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizeMd,
+                                  color: AppTheme.getSecondaryTextColor(context),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                       
                       const SizedBox(height: AppTheme.spacingXxl),

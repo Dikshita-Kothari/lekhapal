@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:lekhapal/app/screens/clients/client_list_screen.dart';
 import 'package:lekhapal/app/screens/transports/transport_list_screen.dart';
 import '../../components/app_header.dart';
@@ -8,6 +9,8 @@ import '../../components/floating_action_button.dart';
 import '../../components/status_chip.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/product_controller.dart';
+import '../../models/product.dart';
 
 class ItemListScreen extends StatefulWidget {
   const ItemListScreen({Key? key}) : super(key: key);
@@ -24,54 +27,12 @@ class _ItemListScreenState extends State<ItemListScreen>
   bool _isSearchFocused = false;
   late AnimationController _fabAnimationController;
   late Animation<double> _fabScaleAnimation;
-
-  // Sample data - replace with actual data from your backend
-  final List<Map<String, dynamic>> _items = [
-    {
-      'id': '1',
-      'name': 'Laptop Computer',
-      'description': 'High-performance laptop for business use',
-      'price': 50000.0,
-      'unit': 'piece',
-      'category': 'Electronics',
-      'status': 'active',
-      'createdAt': '2024-01-15',
-    },
-    {
-      'id': '2',
-      'name': 'Office Chair',
-      'description': 'Ergonomic office chair with lumbar support',
-      'price': 15000.0,
-      'unit': 'piece',
-      'category': 'Furniture',
-      'status': 'active',
-      'createdAt': '2024-01-20',
-    },
-    {
-      'id': '3',
-      'name': 'Wireless Mouse',
-      'description': 'Bluetooth wireless mouse with precision tracking',
-      'price': 2500.0,
-      'unit': 'piece',
-      'category': 'Electronics',
-      'status': 'inactive',
-      'createdAt': '2024-01-25',
-    },
-    {
-      'id': '4',
-      'name': 'Desk Lamp',
-      'description': 'LED desk lamp with adjustable brightness',
-      'price': 3500.0,
-      'unit': 'piece',
-      'category': 'Furniture',
-      'status': 'active',
-      'createdAt': '2024-01-30',
-    },
-  ];
+  late ProductController _productController;
 
   @override
   void initState() {
     super.initState();
+    _productController = Get.find<ProductController>();
     _fabAnimationController = AnimationController(
       duration: AppTheme.animationDurationMedium,
       vsync: this,
@@ -100,11 +61,13 @@ class _ItemListScreenState extends State<ItemListScreen>
   }
 
   void _navigateToAddItem() {
-    Navigator.of(context).pushNamed('/add-item');
+    Navigator.of(context).pushNamed('/add-item').then((_) {
+      _productController.refresh();
+    });
   }
 
-  void _navigateToItemDetails(Map<String, dynamic> item) {
-    Navigator.of(context).pushNamed('/item-details', arguments: item);
+  void _navigateToItemDetails(Product product) {
+    Navigator.of(context).pushNamed('/item-details', arguments: product);
   }
 
   void _navigateToProfile() {
@@ -115,23 +78,14 @@ class _ItemListScreenState extends State<ItemListScreen>
     Navigator.of(context).pushReplacementNamed('/login');
   }
 
-  List<Map<String, dynamic>> get _filteredItems {
-    var filtered = _items.where((item) {
-      final matchesSearch = item['name']
-          .toString()
+  List<Product> get _filteredItems {
+    var filtered = _productController.filteredProducts.where((product) {
+      final matchesSearch = product.name
           .toLowerCase()
-          .contains(_searchQuery.toLowerCase()) ||
-          item['description']
-              .toString()
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
-          item['category']
-              .toString()
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase());
+          .contains(_searchQuery.toLowerCase());
 
       final matchesFilter = _selectedFilter.isEmpty ||
-          item['status'] == _selectedFilter;
+          _selectedFilter == 'active'; // Default since Product model doesn't have status
 
       return matchesSearch && matchesFilter;
     }).toList();
@@ -140,13 +94,13 @@ class _ItemListScreenState extends State<ItemListScreen>
     filtered.sort((a, b) {
       switch (_sortOrder) {
         case 'name':
-          return a['name'].compareTo(b['name']);
+          return a.name.compareTo(b.name);
         case 'price':
-          return (b['price'] as double).compareTo(a['price'] as double);
+          return b.rate.compareTo(a.rate);
         case 'date':
-          return b['createdAt'].compareTo(a['createdAt']);
+          return (b.createdAt ?? DateTime.now()).compareTo(a.createdAt ?? DateTime.now());
         case 'status':
-          return a['status'].compareTo(b['status']);
+          return 0; // No status field in Product model
         default:
           return 0;
       }
@@ -185,23 +139,16 @@ class _ItemListScreenState extends State<ItemListScreen>
                       child: Column(
                         children: [
                           // Search Bar
-                          AppSearchInput(
+                          AppInput(
+                            label: 'Search',
                             hint: 'Search items...',
                             onChanged: (value) {
                               setState(() {
                                 _searchQuery = value;
                               });
+                              _productController.searchProducts(value);
                             },
-                            onFocus: () {
-                              setState(() {
-                                _isSearchFocused = true;
-                              });
-                            },
-                            onUnfocus: () {
-                              setState(() {
-                                _isSearchFocused = false;
-                              });
-                            },
+                            prefixIcon: const Icon(Icons.search),
                           ),
 
                           // Filter and Sort Section (animated)
@@ -222,8 +169,13 @@ class _ItemListScreenState extends State<ItemListScreen>
                                         children: [
                                           // Filter Dropdown
                                           Expanded(
-                                            child: AppDropdown<String>(
-                                              label: 'Filter by Status',
+                                            child: DropdownButtonFormField<String>(
+                                              decoration: InputDecoration(
+                                                labelText: 'Filter by Status',
+                                                border: OutlineInputBorder(
+                                                  borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                                                ),
+                                              ),
                                               value: _selectedFilter,
                                               items: const [
                                                 DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
@@ -242,8 +194,13 @@ class _ItemListScreenState extends State<ItemListScreen>
 
                                           // Sort Dropdown
                                           Expanded(
-                                            child: AppDropdown<String>(
-                                              label: 'Sort by',
+                                            child: DropdownButtonFormField<String>(
+                                              decoration: InputDecoration(
+                                                labelText: 'Sort by',
+                                                border: OutlineInputBorder(
+                                                  borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                                                ),
+                                              ),
                                               value: _sortOrder,
                                               items: const [
                                                 DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
@@ -263,8 +220,13 @@ class _ItemListScreenState extends State<ItemListScreen>
                                     : Column(
                                         children: [
                                           // Filter Dropdown
-                                          AppDropdown<String>(
-                                            label: 'Filter by Status',
+                                          DropdownButtonFormField<String>(
+                                            decoration: InputDecoration(
+                                              labelText: 'Filter by Status',
+                                              border: OutlineInputBorder(
+                                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                                              ),
+                                            ),
                                             value: _selectedFilter,
                                             items: const [
                                               DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
@@ -281,8 +243,13 @@ class _ItemListScreenState extends State<ItemListScreen>
                                           const SizedBox(height: AppTheme.spacingMd),
 
                                           // Sort Dropdown
-                                          AppDropdown<String>(
-                                            label: 'Sort by',
+                                          DropdownButtonFormField<String>(
+                                            decoration: InputDecoration(
+                                              labelText: 'Sort by',
+                                              border: OutlineInputBorder(
+                                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                                              ),
+                                            ),
                                             value: _sortOrder,
                                             items: const [
                                               DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
@@ -310,48 +277,110 @@ class _ItemListScreenState extends State<ItemListScreen>
 
                 // Item List
                 Expanded(
-                  child: _filteredItems.isEmpty
-                      ? const EmptyState(
-                          icon: '📦',
-                          message: 'No Items Found\nAdd your first item to get started',
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.spacingLg,
-                          ),
-                          itemCount: _filteredItems.length,
-                          itemBuilder: (context, index) {
-                            final item = _filteredItems[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppTheme.spacingMd,
-                              ),
-                              child: ListItem(
-                                title: item['name'],
-                                subtitle: '₹${item['price'].toStringAsFixed(0)} • ${item['category']}',
-                                trailing: StatusChip(
-                                  status: item['status'],
+                  child: Obx(() {
+                    if (_productController.isLoading.value) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    
+                    final filteredItems = _filteredItems;
+                    
+                    return filteredItems.isEmpty
+                        ? const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.inventory_2, size: 64, color: Colors.grey),
+                                SizedBox(height: 16),
+                                Text(
+                                  'No products found',
+                                  style: TextStyle(fontSize: 18, color: Colors.grey),
                                 ),
-                                onTap: () => _navigateToItemDetails(item),
-                                leading: Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    gradient: AppTheme.warningGradient,
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.borderRadiusMedium,
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTheme.spacingLg,
+                            ),
+                            itemCount: filteredItems.length,
+                            itemBuilder: (context, index) {
+                              final item = filteredItems[index];
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppTheme.spacingMd,
+                                ),
+                                child: ListTile(
+                                  leading: Container(
+                                    width: 50,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange,
+                                      borderRadius: BorderRadius.circular(25),
+                                    ),
+                                    child: const Icon(
+                                      Icons.inventory_2,
+                                      color: Colors.white,
+                                      size: 24,
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.inventory_2,
-                                    color: Colors.white,
-                                    size: 24,
+                                  title: Text(
+                                    item.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
                                   ),
+                                  subtitle: Text('💰 Rate: ₹${item.rate.toStringAsFixed(2)}'),
+                                  trailing: PopupMenuButton<String>(
+                                    onSelected: (value) {
+                                      switch (value) {
+                                        case 'edit':
+                                          _navigateToAddItem();
+                                          break;
+                                        case 'delete':
+                                          _logout();
+                                          break;
+                                        case 'view':
+                                          _navigateToItemDetails(item);
+                                          break;
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'view',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.visibility),
+                                            SizedBox(width: 8),
+                                            Text('View Details'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.edit),
+                                            SizedBox(width: 8),
+                                            Text('Edit'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.delete, color: Colors.red),
+                                            SizedBox(width: 8),
+                                            Text('Delete', style: TextStyle(color: Colors.red)),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () => _navigateToItemDetails(item),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          );
+                  }),
                 ),
               ],
             ),
@@ -366,9 +395,10 @@ class _ItemListScreenState extends State<ItemListScreen>
               opacity: _isSearchFocused ? 0.0 : 1.0,
               child: ScaleTransition(
                 scale: _fabScaleAnimation,
-                child: AppFloatingActionButton(
+                child: FloatingActionButton(
                   onPressed: _navigateToAddItem,
-                  icon: '+',
+                  backgroundColor: Theme.of(context).primaryColor,
+                  child: const Icon(Icons.add, color: Colors.white),
                 ),
               ),
             ),

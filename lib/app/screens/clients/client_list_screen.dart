@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lekhapal/app/screens/items/item_list_screen.dart';
-import 'package:lekhapal/app/screens/transports/transport_list_screen.dart';
-import '../../components/app_button.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
-import '../../components/list_item.dart';
 import '../../components/floating_action_button.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/client_controller.dart';
+import '../../models/client.dart';
 
 class ClientListScreen extends StatefulWidget {
   const ClientListScreen({Key? key}) : super(key: key);
@@ -20,129 +18,66 @@ class _ClientListScreenState extends State<ClientListScreen>
     with TickerProviderStateMixin {
   String _searchQuery = '';
   String _selectedFilter = '';
-  String _sortOption = 'name_asc';
+  String _sortOrder = 'name';
   bool _isSearchFocused = false;
-  
-  late AnimationController _animationController;
-  late AnimationController _fabController;
-  late Animation<double> _fadeAnimation;
+  late AnimationController _fabAnimationController;
   late Animation<double> _fabScaleAnimation;
-
-  // Sample client data
-  final List<Map<String, dynamic>> _clients = [
-    {
-      'name': 'ABC Corporation',
-      'email': 'contact@abc.com',
-      'phone': '+1 234-567-8900',
-      'status': 'active',
-    },
-    {
-      'name': 'XYZ Industries',
-      'email': 'info@xyz.com',
-      'phone': '+1 987-654-3210',
-      'status': 'active',
-    },
-    {
-      'name': 'Tech Solutions Ltd',
-      'email': 'hello@techsol.com',
-      'phone': '+1 555-123-4567',
-      'status': 'inactive',
-    },
-  ];
+  late ClientController _clientController;
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 800),
+    _clientController = Get.find<ClientController>();
+    _fabAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    _fabController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    );
-    
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOut,
-    ));
-    
     _fabScaleAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
     ).animate(CurvedAnimation(
-      parent: _fabController,
+      parent: _fabAnimationController,
       curve: Curves.elasticOut,
     ));
-    
-    _animationController.forward();
-    Future.delayed(const Duration(milliseconds: 400), () {
-      _fabController.forward();
-    });
+    _fabAnimationController.forward();
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
-    _fabController.dispose();
+    _fabAnimationController.dispose();
     super.dispose();
   }
 
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
-  void _logout() {
-    Navigator.pushReplacementNamed(context, '/login');
-  }
-
-  void _navigateToProfile() {
-    Navigator.pushNamed(context, '/profile');
-  }
-
   void _navigateToAddClient() {
-    Navigator.pushNamed(context, '/add-client');
+    Navigator.of(context).pushNamed('/add-client').then((_) {
+      _clientController.refresh();
+    });
   }
 
-  void _navigateToClientDetails(Map<String, dynamic> client) {
-    Navigator.pushNamed(context, '/client-details', arguments: client);
+  void _navigateToClientDetails(Client client) {
+    Navigator.of(context).pushNamed('/client-details', arguments: client);
   }
 
-  List<Map<String, dynamic>> get _filteredClients {
-    var filtered = _clients.where((client) {
-      final matchesSearch = _searchQuery.isEmpty ||
-          client['name'].toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          client['email'].toLowerCase().contains(_searchQuery.toLowerCase());
-      
+  List<Client> get _filteredClients {
+    var filtered = _clientController.filteredClients.where((client) {
+      final matchesSearch = client.name
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase());
+
       final matchesFilter = _selectedFilter.isEmpty ||
-          client['status'] == _selectedFilter;
-      
+          _selectedFilter == 'active';
+
       return matchesSearch && matchesFilter;
     }).toList();
 
-    // Sort clients based on selected sort option
     filtered.sort((a, b) {
-      switch (_sortOption) {
-        case 'name_asc':
-          return a['name'].toString().toLowerCase().compareTo(b['name'].toString().toLowerCase());
-        case 'name_desc':
-          return b['name'].toString().toLowerCase().compareTo(a['name'].toString().toLowerCase());
-        case 'email_asc':
-          return a['email'].toString().toLowerCase().compareTo(b['email'].toString().toLowerCase());
-        case 'email_desc':
-          return b['email'].toString().toLowerCase().compareTo(a['email'].toString().toLowerCase());
-        case 'status_active_first':
-          // Active before inactive
-          return (a['status'] == 'active' ? 0 : 1).compareTo(b['status'] == 'active' ? 0 : 1);
-        case 'status_inactive_first':
-          // Inactive before active
-          return (a['status'] == 'inactive' ? 0 : 1).compareTo(b['status'] == 'inactive' ? 0 : 1);
+      switch (_sortOrder) {
+        case 'name':
+          return a.name.compareTo(b.name);
+        case 'email':
+          return (a.email ?? '').compareTo(b.email ?? '');
+        case 'date':
+          return (b.createdAt ?? DateTime.now()).compareTo(a.createdAt ?? DateTime.now());
         default:
           return 0;
       }
@@ -153,8 +88,6 @@ class _ClientListScreenState extends State<ClientListScreen>
 
   @override
   Widget build(BuildContext context) {
-    final filteredClients = _filteredClients;
-    
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
@@ -162,243 +95,287 @@ class _ClientListScreenState extends State<ClientListScreen>
           SafeArea(
             child: Column(
               children: [
-                // Header
                 AppHeader(
                   title: 'Clients',
                   showBackButton: true,
-                  isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-                  showThemeToggle: false,
-                  showProfile: false,
-                  showLogout: false,
                 ),
-                
-                Expanded(
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Column(
-                      children: [
-                        // Search and Filter Section
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final isWide = constraints.maxWidth > 600;
-                            return Padding(
-                              padding: EdgeInsets.all(
-                                isWide ? AppTheme.spacingXxl : AppTheme.spacingXl
-                              ),
+
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth > 600;
+                    return Padding(
+                      padding: EdgeInsets.all(isWide ? 32.0 : 16.0),
+                      child: Column(
+                        children: [
+                          AppInput(
+                            label: 'Search',
+                            hint: 'Search clients...',
+                            onChanged: (value) {
+                              setState(() {
+                                _searchQuery = value;
+                              });
+                              _clientController.searchClients(value);
+                            },
+                            prefixIcon: const Icon(Icons.search),
+                          ),
+
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                            height: _isSearchFocused ? 0 : null,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 300),
+                              opacity: _isSearchFocused ? 0.0 : 1.0,
                               child: Column(
                                 children: [
-                                  // Search input
-                                  AppSearchInput(
-                                    hint: 'Search clients...',
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _searchQuery = value;
-                                      });
-                                    },
-                                    onFocus: () {
-                                      setState(() {
-                                        _isSearchFocused = true;
-                                      });
-                                    },
-                                    onUnfocus: () {
-                                      setState(() {
-                                        _isSearchFocused = false;
-                                      });
-                                    },
-                                  ),
-                                  
-                                  // Filter and Sort Section (animated)
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeInOut,
-                                    height: _isSearchFocused ? 0 : null,
-                                    child: AnimatedOpacity(
-                                      duration: const Duration(milliseconds: 300),
-                                      opacity: _isSearchFocused ? 0.0 : 1.0,
-                                      child: Column(
+                                  SizedBox(height: isWide ? 24.0 : 16.0),
+
+                                  isWide 
+                                    ? Row(
                                         children: [
-                                          SizedBox(height: isWide ? AppTheme.spacingXl : AppTheme.spacingLg),
-                                          
-                                          // Filter row
-                                          isWide 
-                                            ? Row(
-                                                children: [
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: AppDropdown<String>(
-                                                      label: 'Filter by Status',
-                                                      hint: 'All Clients',
-                                                      value: _selectedFilter.isEmpty ? null : _selectedFilter,
-                                                      items: const [
-                                                        DropdownMenuItem(value: '', child: Text('All Clients', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
-                                                      ],
-                                                      onChanged: (value) {
-                                                        setState(() {
-                                                          _selectedFilter = value ?? '';
-                                                        });
-                                                      },
-                                                    ),
-                                                  ),
-                                                  
-                                                  SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingSm),
-                                                  
-                                                  Expanded(
-                                                    flex: 1,
-                                                    child: AppDropdown<String>(
-                                                      label: 'Sort by',
-                                                      hint: 'Choose order',
-                                                      value: _sortOption,
-                                                      items: const [
-                                                        DropdownMenuItem(value: 'name_asc', child: Text('Name (A–Z)', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'name_desc', child: Text('Name (Z–A)', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'email_asc', child: Text('Email (A–Z)', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'email_desc', child: Text('Email (Z–A)', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'status_active_first', child: Text('Status (Active first)', overflow: TextOverflow.ellipsis)),
-                                                        DropdownMenuItem(value: 'status_inactive_first', child: Text('Status (Inactive first)', overflow: TextOverflow.ellipsis)),
-                                                      ],
-                                                      onChanged: (value) {
-                                                        if (value == null) return;
-                                                        setState(() {
-                                                          _sortOption = value;
-                                                        });
-                                                      },
-                                                    ),
-                                                  ),
-                                                ],
-                                              )
-                                            : Column(
-                                                children: [
-                                                  AppDropdown<String>(
-                                                    label: 'Filter by Status',
-                                                    hint: 'All Clients',
-                                                    value: _selectedFilter.isEmpty ? null : _selectedFilter,
-                                                    items: const [
-                                                      DropdownMenuItem(value: '', child: Text('All Clients', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
-                                                    ],
-                                                    onChanged: (value) {
-                                                      setState(() {
-                                                        _selectedFilter = value ?? '';
-                                                      });
-                                                    },
-                                                  ),
-                                                  
-                                                  const SizedBox(height: AppTheme.spacingLg),
-                                                  
-                                                  AppDropdown<String>(
-                                                    label: 'Sort by',
-                                                    hint: 'Choose order',
-                                                    value: _sortOption,
-                                                    items: const [
-                                                      DropdownMenuItem(value: 'name_asc', child: Text('Name (A–Z)', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'name_desc', child: Text('Name (Z–A)', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'email_asc', child: Text('Email (A–Z)', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'email_desc', child: Text('Email (Z–A)', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'status_active_first', child: Text('Status (Active first)', overflow: TextOverflow.ellipsis)),
-                                                      DropdownMenuItem(value: 'status_inactive_first', child: Text('Status (Inactive first)', overflow: TextOverflow.ellipsis)),
-                                                    ],
-                                                    onChanged: (value) {
-                                                      if (value == null) return;
-                                                      setState(() {
-                                                        _sortOption = value;
-                                                      });
-                                                    },
-                                                  ),
-                                                ],
-                                              ),
+                                          Expanded(
+                                            child: AppDropdown<String>(
+                                              label: 'Filter by Status',
+                                              value: _selectedFilter,
+                                              items: const [
+                                                DropdownMenuItem<String>(value: '', child: Text('All')),
+                                                DropdownMenuItem<String>(value: 'active', child: Text('Active')),
+                                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive')),
+                                              ],
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _selectedFilter = value ?? '';
+                                                });
+                                              },
+                                            ),
+                                          ),
+
+                                          SizedBox(width: isWide ? 16.0 : 12.0),
+
+                                          Expanded(
+                                            child: AppDropdown<String>(
+                                              label: 'Sort by',
+                                              value: _sortOrder,
+                                              items: const [
+                                                DropdownMenuItem<String>(value: 'name', child: Text('Name')),
+                                                DropdownMenuItem<String>(value: 'email', child: Text('Email')),
+                                                DropdownMenuItem<String>(value: 'date', child: Text('Date')),
+                                              ],
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _sortOrder = value ?? 'name';
+                                                });
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Column(
+                                        children: [
+                                          AppDropdown<String>(
+                                            label: 'Filter by Status',
+                                            value: _selectedFilter,
+                                            items: const [
+                                              DropdownMenuItem<String>(value: '', child: Text('All')),
+                                              DropdownMenuItem<String>(value: 'active', child: Text('Active')),
+                                              DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive')),
+                                            ],
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _selectedFilter = value ?? '';
+                                              });
+                                            },
+                                          ),
+
+                                          const SizedBox(height: 12.0),
+
+                                          AppDropdown<String>(
+                                            label: 'Sort by',
+                                            value: _sortOrder,
+                                            items: const [
+                                              DropdownMenuItem<String>(value: 'name', child: Text('Name')),
+                                              DropdownMenuItem<String>(value: 'email', child: Text('Email')),
+                                              DropdownMenuItem<String>(value: 'date', child: Text('Date')),
+                                            ],
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _sortOrder = value ?? 'name';
+                                              });
+                                            },
+                                          ),
                                         ],
                                       ),
-                                    ),
-                                  ),
                                 ],
                               ),
-                            );
-                          },
-                        ),
-                        
-                        // Client List
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingXl),
-                            child: filteredClients.isEmpty
-                                ? const EmptyState(
-                                    icon: '🔍',
-                                    message: 'No clients found',
-                                  )
-                                : Container(
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.getCardColor(context),
-                                      borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                                      border: Border.all(color: AppTheme.getBorderColor(context)),
-                                      boxShadow: [AppTheme.getShadow(context)],
-                                    ),
-                                    child: ListView.builder(
-                                      itemCount: filteredClients.length,
-                                      itemBuilder: (context, index) {
-                                        final client = filteredClients[index];
-                                        return ListItem(
-                                          title: client['name'],
-                                          subtitle: '${client['email']} • ${client['phone']}',
-                                          status: client['status'],
-                                          onTap: () => _navigateToClientDetails(client),
-                                          showBorder: index < filteredClients.length - 1,
-                                        );
-                                      },
-                                    ),
-                                  ),
+                            ),
                           ),
-                        ),
-                        
-                        const SizedBox(height: AppTheme.spacingXl),
-                      ],
-                    ),
-                  ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+
+                Expanded(
+                  child: Obx(() {
+                    if (_clientController.isLoading.value) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    
+                    final filteredClients = _filteredClients;
+                    
+                    return filteredClients.isEmpty
+                        ? const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.people_outline, size: 64, color: Colors.grey),
+                                SizedBox(height: 16),
+                                Text(
+                                  'No clients found',
+                                  style: TextStyle(fontSize: 18, color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            itemCount: filteredClients.length,
+                            itemBuilder: (context, index) {
+                              final client = filteredClients[index];
+                              return Card(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: AppTheme.spacingMd,
+                                  vertical: AppTheme.spacingSm,
+                                ),
+                                child: ListTile(
+                                  title: Text(
+                                    client.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      if (client.email != null)
+                                        Text('📧 ${client.email}'),
+                                      if (client.mobileNo != null)
+                                        Text('📱 ${client.mobileNo}'),
+                                      if (client.gstNo != null)
+                                        Text('🏢 GST: ${client.gstNo}'),
+                                    ],
+                                  ),
+                                  trailing: PopupMenuButton<String>(
+                                    onSelected: (value) {
+                                      switch (value) {
+                                        case 'edit':
+                                          Navigator.pushNamed(
+                                            context,
+                                            '/add-client',
+                                            arguments: {
+                                              'client': client,
+                                              'isEdit': true,
+                                            },
+                                          ).then((_) {
+                                            _clientController.refresh();
+                                          });
+                                          break;
+                                        case 'delete':
+                                          showDialog(
+                                            context: context,
+                                            builder: (BuildContext context) {
+                                              return AlertDialog(
+                                                title: const Text('Delete Client'),
+                                                content: Text('Are you sure you want to delete ${client.name}?'),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.of(context).pop(),
+                                                    child: const Text('Cancel'),
+                                                  ),
+                                                  TextButton(
+                                                    onPressed: () async {
+                                                      Navigator.of(context).pop();
+                                                      await _clientController.deleteClient(client.id!);
+                                                    },
+                                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                                    child: const Text('Delete'),
+                                                  ),
+                                                ],
+                                              );
+                                            },
+                                          );
+                                          break;
+                                        case 'view':
+                                          Navigator.pushNamed(
+                                            context,
+                                            '/client-details',
+                                            arguments: {'client': client},
+                                          );
+                                          break;
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'view',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.visibility),
+                                            SizedBox(width: 8),
+                                            Text('View Details'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.edit),
+                                            SizedBox(width: 8),
+                                            Text('Edit'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.delete, color: Colors.red),
+                                            SizedBox(width: 8),
+                                            Text('Delete', style: TextStyle(color: Colors.red)),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () => Navigator.pushNamed(
+                                    context,
+                                    '/client-details',
+                                    arguments: {'client': client},
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                  }),
                 ),
               ],
             ),
           ),
-          
-          // FAB
+
           Positioned(
-            bottom: AppTheme.fabPositionBottom,
-            right: AppTheme.fabPositionRight,
+            bottom: 16.0,
+            right: 16.0,
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 300),
               opacity: _isSearchFocused ? 0.0 : 1.0,
               child: ScaleTransition(
                 scale: _fabScaleAnimation,
-                child: AppFloatingActionButton(
+                child: FloatingActionButton(
                   onPressed: _navigateToAddClient,
-                  icon: '+',
+                  backgroundColor: Theme.of(context).primaryColor,
+                  child: const Icon(Icons.add, color: Colors.white),
                 ),
               ),
             ),
           ),
-        ],
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 0,
-        onTap: (index) {
-          if (index == 0) return;
-          if (index == 1) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const TransportListScreen()),
-            );
-          } else if (index == 2) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const ItemListScreen()),
-            );
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.people_alt), label: 'Clients'),
-          BottomNavigationBarItem(icon: Icon(Icons.local_shipping), label: 'Transports'),
-          BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'Items'),
         ],
       ),
     );

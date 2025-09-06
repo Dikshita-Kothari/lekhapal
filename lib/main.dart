@@ -1,39 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'app/services/database_service.dart';
 import 'app/invoice_app.dart';
 import 'app/screens/splash_screen.dart';
 import 'app/theme/app_theme.dart';
 
-void main() {
-  runApp(InvoiceApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize database service
+  Get.put(DatabaseService());
+  await Get.find<DatabaseService>().onInit();
+  
+  runApp(const InvoiceApp());
 }
 
-class MyApp extends StatefulWidget {
-  @override
-  State<MyApp> createState() => MyAppState();
-}
+class MyApp extends StatelessWidget {
+  const MyApp({Key? key}) : super(key: key);
 
-class MyAppState extends State<MyApp> {
-  bool isDarkMode = false;
-
-  void toggleTheme() {
-    setState(() {
-      isDarkMode = !isDarkMode;
-    });
-  }
-
-  ThemeMode mode(){
-    if(isDarkMode == true) return ThemeMode.dark;
-    else return ThemeMode.dark;
-  }
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Invoice Generator',
+    return GetMaterialApp(
+      title: 'Lekhapal - Invoice Generator',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: isDarkMode?ThemeMode.dark:ThemeMode.light,
+      themeMode: ThemeMode.system,
+      home: const SplashScreen(),
       debugShowCheckedModeBanner: false,
-      home: SplashScreen(),
     );
   }
 }

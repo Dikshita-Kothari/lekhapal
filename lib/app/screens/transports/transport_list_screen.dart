@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:lekhapal/app/screens/clients/client_list_screen.dart';
 import 'package:lekhapal/app/screens/items/item_list_screen.dart';
 import '../../components/app_header.dart';
@@ -7,7 +8,8 @@ import '../../components/list_item.dart';
 import '../../components/floating_action_button.dart';
 import '../../components/status_chip.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/transport_controller.dart';
+import '../../models/transport.dart';
 
 class TransportListScreen extends StatefulWidget {
   const TransportListScreen({Key? key}) : super(key: key);
@@ -24,43 +26,14 @@ class _TransportListScreenState extends State<TransportListScreen>
   bool _isSearchFocused = false;
   late AnimationController _fabAnimationController;
   late Animation<double> _fabScaleAnimation;
-
-  // Sample data - replace with actual data from your backend
-  final List<Map<String, dynamic>> _transports = [
-    {
-      'id': '1',
-      'name': 'Blue Dart Express',
-      'contact': '+91 9876543210',
-      'email': 'contact@bluedart.com',
-      'address': 'Mumbai, Maharashtra',
-      'status': 'active',
-      'createdAt': '2024-01-15',
-    },
-    {
-      'id': '2',
-      'name': 'DTDC Courier',
-      'contact': '+91 9876543211',
-      'email': 'info@dtdc.com',
-      'address': 'Delhi, NCR',
-      'status': 'active',
-      'createdAt': '2024-01-20',
-    },
-    {
-      'id': '3',
-      'name': 'FedEx India',
-      'contact': '+91 9876543212',
-      'email': 'support@fedex.in',
-      'address': 'Bangalore, Karnataka',
-      'status': 'inactive',
-      'createdAt': '2024-01-25',
-    },
-  ];
+  late TransportController _transportController;
 
   @override
   void initState() {
     super.initState();
+    _transportController = Get.find<TransportController>();
     _fabAnimationController = AnimationController(
-      duration: AppTheme.animationDurationMedium,
+      duration: const Duration(milliseconds: 300),
       vsync: this,
     );
     _fabScaleAnimation = Tween<double>(
@@ -79,59 +52,36 @@ class _TransportListScreenState extends State<TransportListScreen>
     super.dispose();
   }
 
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
   void _navigateToAddTransport() {
-    Navigator.of(context).pushNamed('/add-transport');
+    Navigator.of(context).pushNamed('/add-transport').then((_) {
+      _transportController.refresh();
+    });
   }
 
-  void _navigateToTransportDetails(Map<String, dynamic> transport) {
+  void _navigateToTransportDetails(Transport transport) {
     Navigator.of(context).pushNamed('/transport-details', arguments: transport);
   }
 
-  void _navigateToProfile() {
-    Navigator.of(context).pushNamed('/profile');
-  }
-
-  void _logout() {
-    Navigator.of(context).pushReplacementNamed('/login');
-  }
-
-  List<Map<String, dynamic>> get _filteredTransports {
-    var filtered = _transports.where((transport) {
-      final matchesSearch = transport['name']
-          .toString()
+  List<Transport> get _filteredTransports {
+    var filtered = _transportController.filteredTransports.where((transport) {
+      final matchesSearch = transport.name
           .toLowerCase()
-          .contains(_searchQuery.toLowerCase()) ||
-          transport['contact']
-              .toString()
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
-          transport['email']
-              .toString()
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase());
+          .contains(_searchQuery.toLowerCase());
 
       final matchesFilter = _selectedFilter.isEmpty ||
-          transport['status'] == _selectedFilter;
+          _selectedFilter == 'active';
 
       return matchesSearch && matchesFilter;
     }).toList();
 
-    // Sort the results
     filtered.sort((a, b) {
       switch (_sortOrder) {
         case 'name':
-          return a['name'].compareTo(b['name']);
+          return a.name.compareTo(b.name);
+        case 'number':
+          return (a.no ?? '').compareTo(b.no ?? '');
         case 'date':
-          return b['createdAt'].compareTo(a['createdAt']);
-        case 'status':
-          return a['status'].compareTo(b['status']);
+          return (b.createdAt ?? DateTime.now()).compareTo(a.createdAt ?? DateTime.now());
         default:
           return 0;
       }
@@ -149,47 +99,30 @@ class _TransportListScreenState extends State<TransportListScreen>
           SafeArea(
             child: Column(
               children: [
-                // Header
                 AppHeader(
                   title: 'Transports',
                   showBackButton: true,
-                  isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
-                  showThemeToggle: false,
-                  showProfile: false,
-                  showLogout: false,
                 ),
 
-                // Search and Filter Section
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final isWide = constraints.maxWidth > 600;
                     return Padding(
-                      padding: EdgeInsets.all(
-                        isWide ? AppTheme.spacingXxl : AppTheme.spacingLg
-                      ),
+                      padding: EdgeInsets.all(isWide ? 32.0 : 16.0),
                       child: Column(
                         children: [
-                          // Search Bar
-                          AppSearchInput(
+                          AppInput(
+                            label: 'Search',
                             hint: 'Search transports...',
                             onChanged: (value) {
                               setState(() {
                                 _searchQuery = value;
                               });
+                              _transportController.searchTransports(value);
                             },
-                            onFocus: () {
-                              setState(() {
-                                _isSearchFocused = true;
-                              });
-                            },
-                            onUnfocus: () {
-                              setState(() {
-                                _isSearchFocused = false;
-                              });
-                            },
+                            prefixIcon: const Icon(Icons.search),
                           ),
 
-                          // Filter and Sort Section (animated)
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 300),
                             curve: Curves.easeInOut,
@@ -199,21 +132,24 @@ class _TransportListScreenState extends State<TransportListScreen>
                               opacity: _isSearchFocused ? 0.0 : 1.0,
                               child: Column(
                                 children: [
-                                  SizedBox(height: isWide ? AppTheme.spacingXl : AppTheme.spacingMd),
+                                  SizedBox(height: isWide ? 24.0 : 16.0),
 
-                                  // Filter and Sort Row
                                   isWide 
                                     ? Row(
                                         children: [
-                                          // Filter Dropdown
                                           Expanded(
-                                            child: AppDropdown<String>(
-                                              label: 'Filter by Status',
+                                            child: DropdownButtonFormField<String>(
+                                              decoration: InputDecoration(
+                                                labelText: 'Filter by Status',
+                                                border: OutlineInputBorder(
+                                                  borderRadius: BorderRadius.circular(8.0),
+                                                ),
+                                              ),
                                               value: _selectedFilter,
                                               items: const [
-                                                DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: '', child: Text('All')),
+                                                DropdownMenuItem<String>(value: 'active', child: Text('Active')),
+                                                DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive')),
                                               ],
                                               onChanged: (value) {
                                                 setState(() {
@@ -223,17 +159,21 @@ class _TransportListScreenState extends State<TransportListScreen>
                                             ),
                                           ),
 
-                                          SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingMd),
+                                          SizedBox(width: isWide ? 16.0 : 12.0),
 
-                                          // Sort Dropdown
                                           Expanded(
-                                            child: AppDropdown<String>(
-                                              label: 'Sort by',
+                                            child: DropdownButtonFormField<String>(
+                                              decoration: InputDecoration(
+                                                labelText: 'Sort by',
+                                                border: OutlineInputBorder(
+                                                  borderRadius: BorderRadius.circular(8.0),
+                                                ),
+                                              ),
                                               value: _sortOrder,
                                               items: const [
-                                                DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'name', child: Text('Name')),
+                                                DropdownMenuItem<String>(value: 'number', child: Text('Number')),
+                                                DropdownMenuItem<String>(value: 'date', child: Text('Date')),
                                               ],
                                               onChanged: (value) {
                                                 setState(() {
@@ -246,14 +186,18 @@ class _TransportListScreenState extends State<TransportListScreen>
                                       )
                                     : Column(
                                         children: [
-                                          // Filter Dropdown
-                                          AppDropdown<String>(
-                                            label: 'Filter by Status',
+                                          DropdownButtonFormField<String>(
+                                            decoration: InputDecoration(
+                                              labelText: 'Filter by Status',
+                                              border: OutlineInputBorder(
+                                                borderRadius: BorderRadius.circular(8.0),
+                                              ),
+                                            ),
                                             value: _selectedFilter,
                                             items: const [
-                                              DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: '', child: Text('All')),
+                                              DropdownMenuItem<String>(value: 'active', child: Text('Active')),
+                                              DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive')),
                                             ],
                                             onChanged: (value) {
                                               setState(() {
@@ -262,16 +206,20 @@ class _TransportListScreenState extends State<TransportListScreen>
                                             },
                                           ),
 
-                                          const SizedBox(height: AppTheme.spacingMd),
+                                          const SizedBox(height: 12.0),
 
-                                          // Sort Dropdown
-                                          AppDropdown<String>(
-                                            label: 'Sort by',
+                                          DropdownButtonFormField<String>(
+                                            decoration: InputDecoration(
+                                              labelText: 'Sort by',
+                                              border: OutlineInputBorder(
+                                                borderRadius: BorderRadius.circular(8.0),
+                                              ),
+                                            ),
                                             value: _sortOrder,
                                             items: const [
-                                              DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'name', child: Text('Name')),
+                                              DropdownMenuItem<String>(value: 'number', child: Text('Number')),
+                                              DropdownMenuItem<String>(value: 'date', child: Text('Date')),
                                             ],
                                             onChanged: (value) {
                                               setState(() {
@@ -291,67 +239,168 @@ class _TransportListScreenState extends State<TransportListScreen>
                   },
                 ),
 
-                // Transport List
                 Expanded(
-                  child: _filteredTransports.isEmpty
-                      ? const EmptyState(
-                          icon: '🚚',
-                          message: 'No Transports Found\nAdd your first transport to get started',
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.spacingLg,
-                          ),
-                          itemCount: _filteredTransports.length,
-                          itemBuilder: (context, index) {
-                            final transport = _filteredTransports[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppTheme.spacingMd,
-                              ),
-                              child: ListItem(
-                                title: transport['name'],
-                                subtitle: transport['contact'],
-                                trailing: StatusChip(
-                                  status: transport['status'],
+                  child: Obx(() {
+                    if (_transportController.isLoading.value) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    
+                    final filteredTransports = _filteredTransports;
+                    
+                    return filteredTransports.isEmpty
+                        ? const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.local_shipping, size: 64, color: Colors.grey),
+                                SizedBox(height: 16),
+                                Text(
+                                  'No transports found',
+                                  style: TextStyle(fontSize: 18, color: Colors.grey),
                                 ),
-                                onTap: () => _navigateToTransportDetails(transport),
-                                leading: Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    gradient: AppTheme.secondaryGradient,
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.borderRadiusMedium,
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            itemCount: filteredTransports.length,
+                            itemBuilder: (context, index) {
+                              final transport = filteredTransports[index];
+                              return Card(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: AppTheme.spacingMd,
+                                  vertical: AppTheme.spacingSm,
+                                ),
+                                child: ListTile(
+                                  leading: Container(
+                                    width: 50,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryStart,
+                                      borderRadius: BorderRadius.circular(25),
+                                    ),
+                                    child: const Icon(
+                                      Icons.local_shipping,
+                                      color: Colors.white,
+                                      size: 24,
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.local_shipping,
-                                    color: Colors.white,
-                                    size: 24,
+                                  title: Text(
+                                    transport.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                  subtitle: transport.no != null 
+                                      ? Text('🚛 Vehicle No: ${transport.no}')
+                                      : const Text('No vehicle number'),
+                                  trailing: PopupMenuButton<String>(
+                                    onSelected: (value) {
+                                      switch (value) {
+                                        case 'edit':
+                                          Navigator.pushNamed(
+                                            context,
+                                            '/add-transport',
+                                            arguments: {
+                                              'transport': transport,
+                                              'isEdit': true,
+                                            },
+                                          ).then((_) {
+                                            _transportController.refresh();
+                                          });
+                                          break;
+                                        case 'delete':
+                                          showDialog(
+                                            context: context,
+                                            builder: (BuildContext context) {
+                                              return AlertDialog(
+                                                title: const Text('Delete Transport'),
+                                                content: Text('Are you sure you want to delete ${transport.name}?'),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.of(context).pop(),
+                                                    child: const Text('Cancel'),
+                                                  ),
+                                                  TextButton(
+                                                    onPressed: () async {
+                                                      Navigator.of(context).pop();
+                                                      await _transportController.deleteTransport(transport.id!);
+                                                    },
+                                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                                    child: const Text('Delete'),
+                                                  ),
+                                                ],
+                                              );
+                                            },
+                                          );
+                                          break;
+                                        case 'view':
+                                          Navigator.pushNamed(
+                                            context,
+                                            '/transport-details',
+                                            arguments: {'transport': transport},
+                                          );
+                                          break;
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'view',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.visibility),
+                                            SizedBox(width: 8),
+                                            Text('View Details'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.edit),
+                                            SizedBox(width: 8),
+                                            Text('Edit'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.delete, color: Colors.red),
+                                            SizedBox(width: 8),
+                                            Text('Delete', style: TextStyle(color: Colors.red)),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () => Navigator.pushNamed(
+                                    context,
+                                    '/transport-details',
+                                    arguments: {'transport': transport},
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          );
+                  }),
                 ),
               ],
             ),
           ),
 
-          // FAB
           Positioned(
-            bottom: AppTheme.fabPositionBottom,
-            right: AppTheme.fabPositionRight,
+            bottom: 16.0,
+            right: 16.0,
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 300),
               opacity: _isSearchFocused ? 0.0 : 1.0,
               child: ScaleTransition(
                 scale: _fabScaleAnimation,
-                child: AppFloatingActionButton(
+                child: FloatingActionButton(
                   onPressed: _navigateToAddTransport,
-                  icon: '+',
+                  backgroundColor: Theme.of(context).primaryColor,
+                  child: const Icon(Icons.add, color: Colors.white),
                 ),
               ),
             ),
