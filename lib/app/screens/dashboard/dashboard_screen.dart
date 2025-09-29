@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/dashboard_card.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/theme_controller.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
@@ -25,7 +26,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
     
     // Create staggered animations for cards
-    _cardAnimations = List.generate(6, (index) {
+    _cardAnimations = List.generate(8, (index) {
       return Tween<Offset>(
         begin: const Offset(0, 0.3),
         end: Offset.zero,
@@ -33,7 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         parent: _animationController,
         curve: Interval(
           index * 0.1,
-          (0.6 + index * 0.1).clamp(0.0, 1.0),
+          (index * 0.1 + 0.6).clamp(0.0, 1.0),
           curve: Curves.easeOut,
         ),
       ));
@@ -49,10 +50,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
+    final themeController = Get.find<ThemeController>();
+    themeController.toggleTheme();
   }
 
   void _logout() {
@@ -87,6 +86,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     Navigator.pushNamed(context, '/taxSettings');
   }
 
+  void _navigateToTemplateSettings() {
+    Navigator.pushNamed(context, '/templateSettings');
+  }
+
+  void _navigateToBackup() {
+    Navigator.pushNamed(context, '/backup');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -97,7 +104,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             // Header
             AppHeader(
               title: 'Dashboard',
-              isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+              isDarkMode: Get.find<ThemeController>().isDarkMode,
               showProfileMenu: true,
               onThemeToggle: _toggleTheme,
               onViewProfile: _navigateToProfile,
@@ -232,6 +239,30 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 subtitle: 'Manage tax rates',
                                 gradient: AppTheme.taxGradient,
                                 onTap: _navigateToTaxSettings,
+                              ),
+                            ),
+                            
+                            // Template Settings Card
+                            SlideTransition(
+                              position: _cardAnimations[6],
+                              child: DashboardCard(
+                                icon: '🎨',
+                                title: 'Templates',
+                                subtitle: 'Invoice templates',
+                                gradient: AppTheme.secondaryGradient,
+                                onTap: _navigateToTemplateSettings,
+                              ),
+                            ),
+                            
+                            // Backup Card
+                            SlideTransition(
+                              position: _cardAnimations[7],
+                              child: DashboardCard(
+                                icon: '💻',
+                                title: 'Backup',
+                                subtitle: 'Backup your data',
+                                gradient: AppTheme.primaryGradient,
+                                onTap: _navigateToBackup,
                               ),
                             ),
                           ],

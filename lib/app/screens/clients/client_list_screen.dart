@@ -96,7 +96,7 @@ class _ClientListScreenState extends State<ClientListScreen>
   }
 
   void _navigateToClientDetails(Client client) {
-    Navigator.pushNamed(context, '/client-details', arguments: client);
+    Navigator.pushNamed(context, '/client-details', arguments: {'client': client});
   }
 
   List<Client> get _filteredClients {

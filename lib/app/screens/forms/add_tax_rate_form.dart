@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/app_button.dart';
+import '../../components/app_dropdown.dart' as dropdown;
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/tax_rate_controller.dart';
+import '../../models/tax_rate.dart';
 
 class AddTaxRateForm extends StatefulWidget {
-  final Map<String, dynamic>? taxRate;
+  final TaxRate? taxRate;
   final bool isEdit;
 
   const AddTaxRateForm({
@@ -29,17 +33,20 @@ class _AddTaxRateFormState extends State<AddTaxRateForm> {
   String _type = 'percentage';
   String _status = 'active';
   bool _isLoading = false;
+  late final TaxRateController _taxRateController;
 
   @override
   void initState() {
     super.initState();
+    _taxRateController = Get.find<TaxRateController>();
+    
     if (widget.isEdit && widget.taxRate != null) {
-      _nameController.text = widget.taxRate!['name'] ?? '';
-      _descriptionController.text = widget.taxRate!['description'] ?? '';
-      _rateController.text = widget.taxRate!['rate']?.toString() ?? '';
-      _notesController.text = widget.taxRate!['notes'] ?? '';
-      _type = widget.taxRate!['type'] ?? 'percentage';
-      _status = widget.taxRate!['status'] ?? 'active';
+      _nameController.text = widget.taxRate!.name;
+      _descriptionController.text = widget.taxRate!.description ?? '';
+      _rateController.text = widget.taxRate!.rate.toString();
+      _notesController.text = widget.taxRate!.notes ?? '';
+      _type = widget.taxRate!.type;
+      _status = widget.taxRate!.status;
     }
   }
 
@@ -52,13 +59,6 @@ class _AddTaxRateFormState extends State<AddTaxRateForm> {
     super.dispose();
   }
 
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
   void _saveTaxRate() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -66,29 +66,68 @@ class _AddTaxRateFormState extends State<AddTaxRateForm> {
       _isLoading = true;
     });
 
-    // Simulate API call
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      final taxRate = TaxRate(
+        id: widget.isEdit ? widget.taxRate!.id : null,
+        name: _nameController.text.trim(),
+        description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
+        rate: double.parse(_rateController.text.trim()),
+        type: _type,
+        status: _status,
+        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+      );
 
-    setState(() {
-      _isLoading = false;
-    });
+      bool success;
+      if (widget.isEdit) {
+        success = await _taxRateController.updateTaxRate(taxRate);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tax rate updated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        success = await _taxRateController.addTaxRate(taxRate);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tax rate added successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
 
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(widget.isEdit ? 'Tax rate updated successfully!' : 'Tax rate added successfully!'),
-        backgroundColor: AppTheme.successStart,
-      ),
-    );
-
-    Navigator.pop(context, {
-      'name': _nameController.text,
-      'description': _descriptionController.text,
-      'rate': double.tryParse(_rateController.text) ?? 0.0,
-      'type': _type,
-      'status': _status,
-      'notes': _notesController.text,
-    });
+      if (success && mounted) {
+        Navigator.pop(context, true);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_taxRateController.error.value.isNotEmpty 
+                ? _taxRateController.error.value 
+                : 'Failed to save tax rate'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An error occurred: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -143,48 +182,41 @@ class _AddTaxRateFormState extends State<AddTaxRateForm> {
                       
                       const SizedBox(height: AppTheme.spacingLg),
                       
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: AppInput(
-                              controller: _rateController,
-                              label: 'Rate',
-                              hint: _type == 'percentage' ? '10.00' : '5.00',
-                              keyboardType: TextInputType.number,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter rate';
-                                }
-                                if (double.tryParse(value) == null) {
-                                  return 'Please enter valid rate';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppTheme.spacingLg),
-                          Expanded(
-                            child: AppDropdown<String>(
-                              label: 'Type',
-                              value: _type,
-                              items: const [
-                                DropdownMenuItem(value: 'percentage', child: Text('Percentage (%)')),
-                                DropdownMenuItem(value: 'fixed', child: Text('Fixed Amount')),
-                              ],
-                              onChanged: (value) {
-                                setState(() {
-                                  _type = value ?? 'percentage';
-                                });
-                              },
-                            ),
-                          ),
-                        ],
+                      AppInput(
+                        controller: _rateController,
+                        label: 'Rate',
+                        hint: _type == 'percentage' ? '10.00' : '5.00',
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter rate';
+                          }
+                          if (double.tryParse(value) == null) {
+                            return 'Please enter valid rate';
+                          }
+                          return null;
+                        },
                       ),
                       
                       const SizedBox(height: AppTheme.spacingLg),
                       
-                      AppDropdown<String>(
+                      dropdown.AppDropdown<String>(
+                        label: 'Type',
+                        value: _type,
+                        items: const [
+                          DropdownMenuItem(value: 'percentage', child: Text('Percentage (%)')),
+                          DropdownMenuItem(value: 'fixed', child: Text('Fixed Amount')),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _type = value ?? 'percentage';
+                          });
+                        },
+                      ),
+                      
+                      const SizedBox(height: AppTheme.spacingLg),
+                      
+                      dropdown.AppDropdown<String>(
                         label: 'Status',
                         value: _status,
                         items: const [
@@ -209,69 +241,6 @@ class _AddTaxRateFormState extends State<AddTaxRateForm> {
                         label: 'Notes',
                         hint: 'Enter any additional notes',
                         maxLines: 3,
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXxl),
-                      
-                      // Preview Section
-                      _buildSectionHeader('Preview'),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppTheme.spacingLg),
-                        decoration: BoxDecoration(
-                          color: AppTheme.getCardColor(context),
-                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-                          border: Border.all(color: AppTheme.getBorderColor(context)),
-                          boxShadow: [AppTheme.getShadow(context)],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _nameController.text.isEmpty ? 'Tax Rate Name' : _nameController.text,
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeMd,
-                                fontWeight: AppTheme.fontWeightSemiBold,
-                                color: AppTheme.getTextColor(context),
-                              ),
-                            ),
-                            const SizedBox(height: AppTheme.spacingXs),
-                            Text(
-                              _descriptionController.text.isEmpty 
-                                  ? 'Description will appear here' 
-                                  : _descriptionController.text,
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeSm,
-                                color: AppTheme.getSecondaryTextColor(context),
-                              ),
-                            ),
-                            const SizedBox(height: AppTheme.spacingSm),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Rate:',
-                                  style: TextStyle(
-                                    fontSize: AppTheme.fontSizeSm,
-                                    color: AppTheme.getSecondaryTextColor(context),
-                                  ),
-                                ),
-                                Text(
-                                  _rateController.text.isEmpty 
-                                      ? '0.00' 
-                                      : '${_rateController.text}${_type == 'percentage' ? '%' : ''}',
-                                  style: const TextStyle(
-                                    fontSize: AppTheme.fontSizeLg,
-                                    fontWeight: AppTheme.fontWeightBold,
-                                    color: AppTheme.taxStart,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
                       ),
                       
                       const SizedBox(height: AppTheme.spacingXxl),

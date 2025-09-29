@@ -67,7 +67,7 @@ class _TransportListScreenState extends State<TransportListScreen>
   }
 
   void _navigateToTransportDetails(Transport transport) {
-    Navigator.of(context).pushNamed('/transport-details', arguments: transport);
+    Navigator.of(context).pushNamed('/transport-details', arguments: {'transport': transport});
   }
 
   void _navigateToProfile() {
@@ -260,46 +260,54 @@ class _TransportListScreenState extends State<TransportListScreen>
 
                 // Transport List
                 Expanded(
-                  child: _filteredTransports.isEmpty
-                      ? const EmptyState(
-                          icon: '🚚',
-                          message: 'No Transports Found\nAdd your first transport to get started',
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.spacingLg,
-                          ),
-                          itemCount: _filteredTransports.length,
-                          itemBuilder: (context, index) {
-                            final transport = _filteredTransports[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppTheme.spacingMd,
-                              ),
-                              child: ListItem(
-                                title: transport.name,
-                                subtitle: transport.no ?? 'No vehicle number',
-                                status: transport.no != null ? 'active' : 'inactive',
-                                onTap: () => _navigateToTransportDetails(transport),
-                                leading: Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    gradient: AppTheme.secondaryGradient,
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.borderRadiusMedium,
+                  child: Obx(() {
+                    if (_transportController.isLoading.value) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    
+                    final filteredTransports = _filteredTransports;
+                    
+                    return filteredTransports.isEmpty
+                        ? const EmptyState(
+                            icon: '🚚',
+                            message: 'No Transports Found\nAdd your first transport to get started',
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTheme.spacingLg,
+                            ),
+                            itemCount: filteredTransports.length,
+                            itemBuilder: (context, index) {
+                              final transport = filteredTransports[index];
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppTheme.spacingMd,
+                                ),
+                                child: ListItem(
+                                  title: transport.name,
+                                  subtitle: transport.no ?? 'No vehicle number',
+                                  status: transport.no != null ? 'active' : 'inactive',
+                                  onTap: () => _navigateToTransportDetails(transport),
+                                  leading: Container(
+                                    width: 50,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      gradient: AppTheme.secondaryGradient,
+                                      borderRadius: BorderRadius.circular(
+                                        AppTheme.borderRadiusMedium,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.local_shipping,
+                                      color: Colors.white,
+                                      size: 24,
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.local_shipping,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          );
+                  }),
                 ),
               ],
             ),

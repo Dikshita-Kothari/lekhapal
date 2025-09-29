@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_button.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/theme_controller.dart';
+import '../../controllers/profile_controller.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -16,6 +18,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+
+  late final ProfileController _profileController;
 
   @override
   void initState() {
@@ -42,6 +46,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     ));
     
     _animationController.forward();
+
+    _profileController = Get.find<ProfileController>();
+    // ensure latest data
+    _profileController.loadProfile();
   }
 
   @override
@@ -50,19 +58,14 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.dispose();
   }
 
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
   void _logout() {
     Navigator.pushReplacementNamed(context, '/login');
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Get.find<ThemeController>().isDarkMode;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -72,232 +75,177 @@ class _ProfileScreenState extends State<ProfileScreen>
             AppHeader(
               title: 'Profile',
               showBackButton: true,
-              isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+              isDarkMode: isDarkMode,
               showThemeToggle: false,
               showProfile: false,
             ),
             
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppTheme.spacingXl),
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: Column(
-                      children: [
-                        // Profile Header Card
-                        Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.getCardColor(context),
-                            borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                            border: Border.all(color: AppTheme.getBorderColor(context)),
-                            boxShadow: [AppTheme.getShadow(context)],
+              child: Obx(() {
+                if (_profileController.isLoading.value) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final user = _profileController.currentUser.value;
+                if (user == null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.spacingXl),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.person_off,
+                              size: 64, color: AppTheme.getSecondaryTextColor(context)),
+                          const SizedBox(height: AppTheme.spacingMd),
+                          Text(
+                            'No profile found. Please register or login.',
+                            style: TextStyle(color: AppTheme.getSecondaryTextColor(context)),
                           ),
-                          padding: const EdgeInsets.all(AppTheme.spacingXxl),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              // Profile Avatar
-                              Container(
-                                width: 100,
-                                height: 100,
-                                decoration: const BoxDecoration(
-                                  gradient: AppTheme.primaryGradient,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Center(
-                                  child: Text(
-                                    '👤',
-                                    style: TextStyle(
-                                      fontSize: AppTheme.fontSizeMassive,
-                                      color: Colors.white,
+                          const SizedBox(height: AppTheme.spacingLg),
+                          AppButton(
+                            text: 'Go to Login',
+                            onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
+                            gradient: AppTheme.primaryGradient,
+                          )
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppTheme.spacingXl),
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: Column(
+                        children: [
+                          // Profile Header Card
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.getCardColor(context),
+                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+                              border: Border.all(color: AppTheme.getBorderColor(context)),
+                              boxShadow: [AppTheme.getShadow(context)],
+                            ),
+                            padding: const EdgeInsets.all(AppTheme.spacingXxl),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                // Profile Avatar
+                                Container(
+                                  width: 100,
+                                  height: 100,
+                                  decoration: const BoxDecoration(
+                                    gradient: AppTheme.primaryGradient,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      '👤',
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeMassive,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              
-                              const SizedBox(height: AppTheme.spacingXl),
-                              
-                              // Name
-                              Text(
-                                'John Smith',
-                                style: TextStyle(
-                                  fontSize: AppTheme.fontSizeXl,
-                                  fontWeight: AppTheme.fontWeightBold,
-                                  color: AppTheme.getTextColor(context),
+                                
+                                const SizedBox(height: AppTheme.spacingXl),
+                                
+                                // Name
+                                Text(
+                                  user.name.isNotEmpty ? user.name : '-',
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontSizeXl,
+                                    fontWeight: AppTheme.fontWeightBold,
+                                    color: AppTheme.getTextColor(context),
+                                  ),
                                 ),
-                              ),
-                              
-                              const SizedBox(height: AppTheme.spacingSm),
-                              
-                              // Email
-                              Text(
-                                'john.smith@example.com',
-                                style: TextStyle(
-                                  fontSize: AppTheme.fontSizeSm,
-                                  color: AppTheme.getSecondaryTextColor(context),
+                                
+                                const SizedBox(height: AppTheme.spacingSm),
+                                
+                                // Email
+                                Text(
+                                  user.email,
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontSizeSm,
+                                    color: AppTheme.getSecondaryTextColor(context),
+                                  ),
                                 ),
-                              ),
-                              
-                              const SizedBox(height: AppTheme.spacingXxxl),
-                              
-                              // Profile Stats
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final isWide = constraints.maxWidth > 480;
-                                  final gap = isWide ? AppTheme.spacingLg : AppTheme.spacingMd;
-                                  return Row(
-                                    children: [
-                                      Expanded(
-                                        child: Padding(
-                                          padding: EdgeInsets.only(right: gap / 2),
-                                          child: _StatWidget(
-                                            number: '12',
-                                            label: 'Clients',
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Padding(
-                                          padding: EdgeInsets.symmetric(horizontal: gap / 4),
-                                          child: _StatWidget(
-                                            number: '25',
-                                            label: 'Invoices',
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Padding(
-                                          padding: EdgeInsets.only(left: gap / 2),
-                                          child: _StatWidget(
-                                            number: '\$15K',
-                                            label: 'Revenue',
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        
-                        const SizedBox(height: AppTheme.spacingXl),
-                        
-                        // Profile Details Card
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            return Container(
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: AppTheme.getCardColor(context),
-                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                                border: Border.all(color: AppTheme.getBorderColor(context)),
-                                boxShadow: [AppTheme.getShadow(context)],
-                              ),
-                              padding: EdgeInsets.all(
-                                constraints.maxWidth > 600 
-                                  ? AppTheme.spacingXxl * 1.5 
-                                  : AppTheme.spacingXxl
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _DetailRow(
-                                    label: 'Full Name',
-                                    value: 'John Smith',
-                                  ),
-                                  _DetailRow(
-                                    label: 'Email',
-                                    value: 'john.smith@example.com',
-                                  ),
-                                  _DetailRow(
-                                    label: 'Company',
-                                    value: 'Smith Consulting LLC',
-                                  ),
-                                  _DetailRow(
-                                    label: 'Phone',
-                                    value: '+1 (555) 123-4567',
-                                  ),
-                                  _DetailRow(
-                                    label: 'Address',
-                                    value: '123 Main St, City, State 12345',
-                                  ),
-                                  _DetailRow(
-                                    label: 'Member Since',
-                                    value: 'January 2024',
-                                    showBorder: false,
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        
-                        const SizedBox(height: AppTheme.spacingXl),
-                        
-                        // Action Buttons
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final isWide = constraints.maxWidth > 600;
-                            return isWide 
-                              ? Row(
+                          
+                          const SizedBox(height: AppTheme.spacingXl),
+                          
+                          // Profile Details Card
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              return Container(
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.getCardColor(context),
+                                  borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+                                  border: Border.all(color: AppTheme.getBorderColor(context)),
+                                  boxShadow: [AppTheme.getShadow(context)],
+                                ),
+                                padding: EdgeInsets.all(
+                                  constraints.maxWidth > 600 
+                                    ? AppTheme.spacingXxl * 1.5 
+                                    : AppTheme.spacingXxl
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(
-                                      child: AppButton(
-                                        text: 'Edit Profile',
-                                        onPressed: () {
-                                          Navigator.pushNamed(context, '/editProfile');
-                                        },
-                                        gradient: AppTheme.primaryGradient,
-                                        icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppTheme.spacingLg),
-                                    Expanded(
-                                      child: AppButton(
-                                        text: 'Logout',
-                                        onPressed: _logout,
-                                        type: AppButtonType.secondary,
-                                        icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
-                                      ),
-                                    ),
+                                    _DetailRow(label: 'Full Name', value: user.name.isNotEmpty ? user.name : '-'),
+                                    _DetailRow(label: 'Email', value: user.email),
+                                    _DetailRow(label: 'Company', value: user.company ?? '-'),
+                                    _DetailRow(label: 'Phone', value: user.phone ?? '-'),
+                                    _DetailRow(label: 'Address', value: user.address ?? '-'),
+                                    _DetailRow(label: 'City', value: user.city ?? '-'),
+                                    _DetailRow(label: 'State', value: user.state ?? '-'),
+                                    _DetailRow(label: 'Country', value: user.country ?? '-'),
+                                    _DetailRow(label: 'ZIP', value: user.zipCode ?? '-'),
+                                    _DetailRow(label: 'GST No', value: user.gstNo ?? '-'),
+                                    _DetailRow(label: 'PAN No', value: user.panNo ?? '-'),
+                                    _DetailRow(label: 'Website', value: user.website ?? '-', showBorder: false),
                                   ],
-                                )
-                              : Column(
-                                  children: [
-                                    SizedBox(
-                                      width: double.infinity,
-                                      child: AppButton(
-                                        text: 'Edit Profile',
-                                        onPressed: () {
-                                          Navigator.pushNamed(context, '/editProfile');
-                                        },
-                                        gradient: AppTheme.primaryGradient,
-                                        icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppTheme.spacingLg),
-                                    SizedBox(
-                                      width: double.infinity,
-                                      child: AppButton(
-                                        text: 'Logout',
-                                        onPressed: _logout,
-                                        type: AppButtonType.secondary,
-                                        icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                          },
-                        ),
-                      ],
+                                ),
+                              );
+                            },
+                          ),
+                          
+                          const SizedBox(height: AppTheme.spacingXl),
+                          
+                          // Action Buttons
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isWide = constraints.maxWidth > 600;
+                              final editBtn = AppButton(
+                                text: 'Edit Profile',
+                                onPressed: () => Navigator.pushNamed(context, '/editProfile')
+                                    .then((_) => _profileController.loadProfile()),
+                                gradient: AppTheme.primaryGradient,
+                                icon: const Icon(Icons.edit, color: Colors.white, size: AppTheme.iconSizeMedium),
+                              );
+                              final logoutBtn = AppButton(
+                                text: 'Logout',
+                                onPressed: _logout,
+                                type: AppButtonType.secondary,
+                                icon: const Icon(Icons.logout, color: Colors.white, size: AppTheme.iconSizeMedium),
+                              );
+                              return isWide
+                                  ? Row(children: [Expanded(child: editBtn), const SizedBox(width: AppTheme.spacingLg), Expanded(child: logoutBtn)])
+                                  : Column(children: [SizedBox(width: double.infinity, child: editBtn), const SizedBox(height: AppTheme.spacingLg), SizedBox(width: double.infinity, child: logoutBtn)]);
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              }),
             ),
           ],
         ),

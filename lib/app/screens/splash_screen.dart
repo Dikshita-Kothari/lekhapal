@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -20,13 +21,13 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    
+
     // Logo animations
     _logoController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
     );
-    
+
     _logoScaleAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -34,7 +35,7 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _logoController,
       curve: const Interval(0.0, 0.6, curve: Curves.elasticOut),
     ));
-    
+
     _logoPulseAnimation = Tween<double>(
       begin: 1.0,
       end: 1.1,
@@ -42,13 +43,13 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _logoController,
       curve: const Interval(0.7, 1.0, curve: Curves.easeInOut),
     ));
-    
+
     // Text animations
     _textController = AnimationController(
       duration: const Duration(seconds: 1),
       vsync: this,
     );
-    
+
     _textFadeAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -56,7 +57,7 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _textController,
       curve: Curves.easeIn,
     ));
-    
+
     _textSlideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.5),
       end: Offset.zero,
@@ -64,22 +65,37 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _textController,
       curve: Curves.easeOut,
     ));
-    
+
     _startAnimations();
   }
 
   void _startAnimations() async {
     await _logoController.forward();
     await _textController.forward();
-    
+
     // Start repeating pulse animation
     _logoController.repeat(reverse: true);
-    
-    // Navigate to login after delay
+
+    // Navigate after delay
     await Future.delayed(const Duration(seconds: 2));
-    
+
     if (mounted) {
-      Navigator.pushReplacementNamed(context, '/login');
+      // Check if user is already logged in
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final userId = prefs.getInt('user_id');
+
+        if (userId != null) {
+          // User is logged in, go to dashboard
+          Navigator.pushReplacementNamed(context, '/dashboard');
+        } else {
+          // User not logged in, go to login
+          Navigator.pushReplacementNamed(context, '/login');
+        }
+      } catch (e) {
+        // Error checking auth, default to login
+        Navigator.pushReplacementNamed(context, '/login');
+      }
     }
   }
 
@@ -108,8 +124,8 @@ class _SplashScreenState extends State<SplashScreen>
                   animation: _logoController,
                   builder: (context, child) {
                     return Transform.scale(
-                      scale: _logoScaleAnimation.value * 
-                             (1.0 + (_logoPulseAnimation.value - 1.0) * 0.1),
+                      scale: _logoScaleAnimation.value *
+                          (1.0 + (_logoPulseAnimation.value - 1.0) * 0.1),
                       child: Container(
                         width: 120,
                         height: 120,
@@ -120,7 +136,8 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: Image.asset("assets/media/image/logo_icon_no_bg (1).png"),
+                            child: Image.asset(
+                                "assets/media/image/logo_icon_no_bg (1).png"),
                           ),
                           // child: Text(
                           //   '📄',
@@ -134,9 +151,9 @@ class _SplashScreenState extends State<SplashScreen>
                     );
                   },
                 ),
-                
+
                 const SizedBox(height: AppTheme.spacingXl),
-                
+
                 // App Title
                 FadeTransition(
                   opacity: _textFadeAnimation,
@@ -152,9 +169,9 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: AppTheme.spacingSm),
-                
+
                 // App Subtitle
                 FadeTransition(
                   opacity: _textFadeAnimation,

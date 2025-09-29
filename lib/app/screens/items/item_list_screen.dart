@@ -33,6 +33,10 @@ class _ItemListScreenState extends State<ItemListScreen>
   void initState() {
     super.initState();
     _productController = Get.find<ProductController>();
+    // Ensure products are loaded when screen initializes
+    if (_productController.products.isEmpty) {
+      _productController.loadProducts();
+    }
     _fabAnimationController = AnimationController(
       duration: AppTheme.animationDurationMedium,
       vsync: this,
@@ -67,7 +71,7 @@ class _ItemListScreenState extends State<ItemListScreen>
   }
 
   void _navigateToItemDetails(Product product) {
-    Navigator.of(context).pushNamed('/item-details', arguments: product);
+    Navigator.of(context).pushNamed('/item-details', arguments: {'product': product});
   }
 
   void _navigateToProfile() {
@@ -110,354 +114,243 @@ class _ItemListScreenState extends State<ItemListScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Column(
+      body: Stack(
         children: [
-          // Header
-          AppHeader(
-            title: 'Items',
-            additionalActions: [
-              IconButton(
-                icon: const Icon(Icons.person_outline),
-                onPressed: _navigateToProfile,
-              ),
-              IconButton(
-                icon: const Icon(Icons.brightness_6_outlined),
-                onPressed: _toggleTheme,
-              ),
-              IconButton(
-                icon: const Icon(Icons.logout),
-                onPressed: _logout,
-              ),
-            ],
-          ),
-
-          // Search and Filter Section
-          Container(
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
+          SafeArea(
             child: Column(
               children: [
-                // Search Bar
-                AppInput(
-                  label: 'Search items...',
-                  prefixIcon: const Icon(Icons.search),
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                  },
+                // Header
+                AppHeader(
+                  title: 'Items',
+                  showBackButton: true,
+                  isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+                  showThemeToggle: false,
+                  showProfile: false,
+                  showLogout: false,
                 ),
-                const SizedBox(height: AppTheme.spacingMd),
 
-                // Filter and Sort Row
-                Row(
-                  children: [
-                    // Filter Dropdown
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTheme.spacingMd,
-                          vertical: AppTheme.spacingSm,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.getCardColor(context),
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.borderRadiusMedium,
-                          ),
-                          border: Border.all(
-                            color: AppTheme.getBorderColor(context),
-                            width: 1,
-                          ),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            hint: Text(
-                              'Filter by status',
-                              style: TextStyle(
-                                color: AppTheme.getSecondaryTextColor(context),
-                                fontSize: 14,
-                              ),
-                            ),
-                            value: _selectedFilter.isEmpty ? null : _selectedFilter,
-                            items: const [
-                              DropdownMenuItem<String>(
-                                value: '',
-                                child: Text('All Items'),
-                              ),
-                              DropdownMenuItem<String>(
-                                value: 'active',
-                                child: Text('Active'),
-                              ),
-                              DropdownMenuItem<String>(
-                                value: 'inactive',
-                                child: Text('Inactive'),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedFilter = value ?? '';
-                              });
-                            },
-                          ),
-                        ),
+                // Search and Filter Section
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth > 600;
+                    return Padding(
+                      padding: EdgeInsets.all(
+                          isWide ? AppTheme.spacingXxl : AppTheme.spacingLg
                       ),
-                    ),
-                    const SizedBox(width: AppTheme.spacingMd),
-
-                    // Sort Dropdown
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTheme.spacingMd,
-                          vertical: AppTheme.spacingSm,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.getCardColor(context),
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.borderRadiusMedium,
-                          ),
-                          border: Border.all(
-                            color: AppTheme.getBorderColor(context),
-                            width: 1,
-                          ),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            value: _sortOrder,
-                            items: const [
-                              DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
-                              DropdownMenuItem<String>(value: 'price', child: Text('Price', overflow: TextOverflow.ellipsis)),
-                              DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
-                            ],
-                            onChanged: (value) {
-                              setState(() {
-                                _sortOrder = value!;
-                              });
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Bottom Navigation
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingLg),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: AppTheme.getCardColor(context),
-                      borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(
-                                  builder: (context) => const ClientListScreen(),
-                                ),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                            child: Container(
-                              height: 60,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.people_outline,
-                                    color: AppTheme.getSecondaryTextColor(context),
-                                    size: 20,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Clients',
-                                    style: TextStyle(
-                                      color: AppTheme.getSecondaryTextColor(context),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(
-                                  builder: (context) => const TransportListScreen(),
-                                ),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                            child: Container(
-                              height: 60,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.local_shipping,
-                                    color: AppTheme.getSecondaryTextColor(context),
-                                    size: 20,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Transports',
-                                    style: TextStyle(
-                                      color: AppTheme.getSecondaryTextColor(context),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Container(
-                            height: 60,
-                            decoration: BoxDecoration(
-                              gradient: AppTheme.primaryGradient,
-                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                            ),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.inventory_2_outlined,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Items',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTheme.spacingMd),
-
-          // Items List
-          Expanded(
-            child: Obx(() {
-              if (_productController.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              
-              final filteredItems = _filteredItems;
-              
-              return filteredItems.isEmpty
-                  ? Center(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            '📦',
-                            style: TextStyle(fontSize: 64),
+                          // Search Bar
+                          AppSearchInput(
+                            hint: 'Search items...',
+                            onChanged: (value) {
+                              setState(() {
+                                _searchQuery = value;
+                              });
+                            },
+                            onFocus: () {
+                              setState(() {
+                                _isSearchFocused = true;
+                              });
+                            },
+                            onUnfocus: () {
+                              setState(() {
+                                _isSearchFocused = false;
+                              });
+                            },
                           ),
-                          const SizedBox(height: AppTheme.spacingLg),
-                          Text(
-                            'No Items Found\nAdd your first item to get started',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppTheme.getSecondaryTextColor(context),
-                              fontSize: 16,
+
+                          // Filter and Sort Section (animated)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                            height: _isSearchFocused ? 0 : null,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 300),
+                              opacity: _isSearchFocused ? 0.0 : 1.0,
+                              child: Column(
+                                children: [
+                                  SizedBox(height: isWide ? AppTheme.spacingXl : AppTheme.spacingMd),
+
+                                  // Filter and Sort Row
+                                  isWide
+                                      ? Row(
+                                    children: [
+                                      // Filter Dropdown
+                                      Expanded(
+                                        child: AppDropdown<String>(
+                                          label: 'Filter by Status',
+                                          value: _selectedFilter,
+                                          items: const [
+                                            DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                            DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                            DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                          ],
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _selectedFilter = value ?? '';
+                                            });
+                                          },
+                                        ),
+                                      ),
+
+                                      SizedBox(width: isWide ? AppTheme.spacingLg : AppTheme.spacingMd),
+
+                                      // Sort Dropdown
+                                      Expanded(
+                                        child: AppDropdown<String>(
+                                          label: 'Sort by',
+                                          value: _sortOrder,
+                                          items: const [
+                                            DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
+                                            DropdownMenuItem<String>(value: 'price', child: Text('Price', overflow: TextOverflow.ellipsis)),
+                                            DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                            DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                          ],
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _sortOrder = value ?? 'name';
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                      : Column(
+                                    children: [
+                                      // Filter Dropdown
+                                      AppDropdown<String>(
+                                        label: 'Filter by Status',
+                                        value: _selectedFilter,
+                                        items: const [
+                                          DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                          DropdownMenuItem<String>(value: 'active', child: Text('Active', overflow: TextOverflow.ellipsis)),
+                                          DropdownMenuItem<String>(value: 'inactive', child: Text('Inactive', overflow: TextOverflow.ellipsis)),
+                                        ],
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _selectedFilter = value ?? '';
+                                          });
+                                        },
+                                      ),
+
+                                      const SizedBox(height: AppTheme.spacingMd),
+
+                                      // Sort Dropdown
+                                      AppDropdown<String>(
+                                        label: 'Sort by',
+                                        value: _sortOrder,
+                                        items: const [
+                                          DropdownMenuItem<String>(value: 'name', child: Text('Name', overflow: TextOverflow.ellipsis)),
+                                          DropdownMenuItem<String>(value: 'price', child: Text('Price', overflow: TextOverflow.ellipsis)),
+                                          DropdownMenuItem<String>(value: 'date', child: Text('Date', overflow: TextOverflow.ellipsis)),
+                                          DropdownMenuItem<String>(value: 'status', child: Text('Status', overflow: TextOverflow.ellipsis)),
+                                        ],
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _sortOrder = value ?? 'name';
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTheme.spacingLg,
-                      ),
-                      itemCount: filteredItems.length,
-                      itemBuilder: (context, index) {
-                        final product = filteredItems[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppTheme.spacingMd,
-                          ),
-                          child: ListItem(
-                            title: product.name,
-                            subtitle: '₹${product.rate.toStringAsFixed(2)}',
-                            trailing: StatusChip(
-                              status: product.rate > 0 ? 'active' : 'inactive',
-                            ),
-                            onTap: () => _navigateToItemDetails(product),
-                            leading: Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                gradient: AppTheme.warningGradient,
-                                borderRadius: BorderRadius.circular(
-                                  AppTheme.borderRadiusMedium,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.inventory_2,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
                     );
-            }),
+                  },
+                ),
+
+                // Item List
+                Expanded(
+                  child: Obx(() => _filteredItems.isEmpty
+                      ? const EmptyState(
+                    icon: '📦',
+                    message: 'No Items Found\nAdd your first item to get started',
+                  )
+                      : ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.spacingLg,
+                    ),
+                    itemCount: _filteredItems.length,
+                    itemBuilder: (context, index) {
+                      final item = _filteredItems[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppTheme.spacingMd,
+                        ),
+                        child: ListItem(
+                          title: item.name,
+                          subtitle: '₹${item.rate.toStringAsFixed(0)}',
+                          trailing: StatusChip(
+                            status: item.rate > 0 ? 'active' : 'inactive',
+                          ),
+                          onTap: () => _navigateToItemDetails(item),
+                          leading: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              gradient: AppTheme.warningGradient,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.borderRadiusMedium,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.inventory_2,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),),
+              ],
+            ),
+          ),
+
+          // FAB
+          Positioned(
+            bottom: AppTheme.fabPositionBottom,
+            right: AppTheme.fabPositionRight,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 300),
+              opacity: _isSearchFocused ? 0.0 : 1.0,
+              child: ScaleTransition(
+                scale: _fabScaleAnimation,
+                child: AppFloatingActionButton(
+                  onPressed: _navigateToAddItem,
+                  icon: '+',
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      floatingActionButton: ScaleTransition(
-        scale: _fabScaleAnimation,
-        child: FloatingActionButton(
-          onPressed: _navigateToAddItem,
-          backgroundColor: AppTheme.primaryStart,
-          child: const Icon(
-            Icons.add,
-            color: Colors.white,
-          ),
-        ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 2,
+        onTap: (index) {
+          if (index == 2) return;
+          if (index == 0) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ClientListScreen()),
+            );
+          } else if (index == 1) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const TransportListScreen()),
+            );
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.people_alt), label: 'Clients'),
+          BottomNavigationBarItem(icon: Icon(Icons.local_shipping), label: 'Transports'),
+          BottomNavigationBarItem(icon: Icon(Icons.inventory_2), label: 'Items'),
+        ],
       ),
     );
   }

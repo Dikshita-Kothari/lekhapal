@@ -4,11 +4,13 @@ import 'providers/theme_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/forgot_password_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/clients/client_list_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
 import 'screens/analytics/analytics_screen.dart';
+import 'screens/backup/backup_screen.dart';
 import 'screens/tax_settings/tax_settings_screen.dart';
 import 'screens/tax_settings/tax_details_screen.dart';
 import 'screens/forms/add_client_form.dart';
@@ -23,6 +25,13 @@ import 'screens/invoices/view_invoice_screen.dart';
 import 'screens/invoices/invoice_list_screen.dart';
 import 'screens/transports/transport_list_screen.dart';
 import 'screens/items/item_list_screen.dart';
+import 'screens/settings/template_settings_screen.dart';
+import 'screens/templates/template_preview_screen.dart';
+import 'models/client.dart';
+import 'models/transport.dart';
+import 'models/product.dart';
+import 'models/tax_rate.dart';
+import 'models/Invoice.dart';
 
 class InvoiceApp extends StatefulWidget {
   const InvoiceApp({Key? key}) : super(key: key);
@@ -61,11 +70,16 @@ class _InvoiceAppState extends State<InvoiceApp> {
               '/transports': (context) => const TransportListScreen(),
               '/items': (context) => const ItemListScreen(),
               '/invoices': (context) => const InvoiceListScreen(),
+              '/addClient': (context) => const AddClientForm(),
+              '/addTransport': (context) => const AddTransportForm(),
+              '/addItem': (context) => const AddItemForm(),
+              '/addTaxRate': (context) => const AddTaxRateForm(),
               '/profile': (context) => const ProfileScreen(),
               '/editProfile': (context) => const EditProfileScreen(),
               '/analytics': (context) => const AnalyticsScreen(),
+              '/backup': (context) => const BackupScreen(),
               '/taxSettings': (context) => const TaxSettingsScreen(),
-              '/createInvoice': (context) => const CreateInvoiceScreen(),
+              '/templateSettings': (context) => const TemplateSettingsScreen(),
             },
             onGenerateRoute: (settings) {
               switch (settings.name) {
@@ -91,7 +105,7 @@ class _InvoiceAppState extends State<InvoiceApp> {
                   final args = settings.arguments as Map<String, dynamic>?;
                   return MaterialPageRoute(
                     builder: (context) => AddItemForm(
-                      item: args?['item'],
+                      item: args?['product'],
                       isEdit: args?['isEdit'] ?? false,
                     ),
                     settings: settings,
@@ -109,7 +123,7 @@ class _InvoiceAppState extends State<InvoiceApp> {
                   final args = settings.arguments as Map<String, dynamic>?;
                   return MaterialPageRoute(
                     builder: (context) => ClientDetailsScreen(
-                      client: args ?? {},
+                      client: args?['client'] as Client,
                     ),
                     settings: settings,
                   );
@@ -117,7 +131,7 @@ class _InvoiceAppState extends State<InvoiceApp> {
                   final args = settings.arguments as Map<String, dynamic>?;
                   return MaterialPageRoute(
                     builder: (context) => TransportDetailsScreen(
-                      transport: args ?? {},
+                      transport: args?['transport'] as Transport,
                     ),
                     settings: settings,
                   );
@@ -125,23 +139,48 @@ class _InvoiceAppState extends State<InvoiceApp> {
                   final args = settings.arguments as Map<String, dynamic>?;
                   return MaterialPageRoute(
                     builder: (context) => ItemDetailsScreen(
-                      item: args ?? {},
+                      product: args?['product'] as Product,
                     ),
                     settings: settings,
                   );
                 case '/view-invoice':
-                  final args = settings.arguments as Map<String, dynamic>?;
+                  final invoice = settings.arguments as Invoice;
                   return MaterialPageRoute(
                     builder: (context) => ViewInvoiceScreen(
-                      invoice: args ?? {},
+                      invoice: invoice,
                     ),
                     settings: settings,
                   );
                 case '/tax-details':
+                  final args = settings.arguments as TaxRate?;
+                  return MaterialPageRoute(
+                    builder: (context) => TaxDetailsScreen(
+                      taxRate: args!,
+                    ),
+                    settings: settings,
+                  );
+                case '/tax-rate-details':
                   final args = settings.arguments as Map<String, dynamic>?;
                   return MaterialPageRoute(
                     builder: (context) => TaxDetailsScreen(
-                      taxData: args ?? {},
+                      taxRate: args?['taxRate'] as TaxRate,
+                    ),
+                    settings: settings,
+                  );
+                case '/createInvoice':
+                  final invoice = settings.arguments as Invoice?;
+                  return MaterialPageRoute(
+                    builder: (context) => CreateInvoiceScreen(
+                      invoice: invoice,
+                    ),
+                    settings: settings,
+                  );
+                case '/templatePreview':
+                  final args = settings.arguments as Map<String, dynamic>?;
+                  return MaterialPageRoute(
+                    builder: (context) => TemplatePreviewScreen(
+                      template: args?['template'],
+                      invoice: args?['invoice'],
                     ),
                     settings: settings,
                   );

@@ -210,12 +210,12 @@ class AppSecondaryButton extends StatelessWidget {
           onTap: onPressed,
           child: Container(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.spacingXl,
-              vertical: AppTheme.spacingMd,
+              horizontal: AppTheme.spacingMd,
+              vertical: AppTheme.spacingSm,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 if (iconEmoji != null) ...[
                   Text(
@@ -228,12 +228,17 @@ class AppSecondaryButton extends StatelessWidget {
                   icon!,
                   const SizedBox(width: AppTheme.spacingSm),
                 ],
-                Text(
-                  text,
-                  style: TextStyle(
-                    color: AppTheme.getTextColor(context),
-                    fontSize: AppTheme.fontSizeMd,
-                    fontWeight: AppTheme.fontWeightSemiBold,
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppTheme.getTextColor(context),
+                      fontSize: AppTheme.fontSizeSm,
+                      fontWeight: AppTheme.fontWeightSemiBold,
+                    ),
                   ),
                 ),
               ],

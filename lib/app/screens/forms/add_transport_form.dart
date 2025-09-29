@@ -57,7 +57,7 @@ class _AddTransportFormState extends State<AddTransportForm> {
 
     try {
       final transport = Transport(
-        id: widget.transport?.id,
+        id: widget.isEdit ? widget.transport!.id : null,
         name: _nameController.text.trim(),
         no: _noController.text.trim().isEmpty ? null : _noController.text.trim(),
       );
@@ -65,19 +65,53 @@ class _AddTransportFormState extends State<AddTransportForm> {
       bool success;
       if (widget.isEdit) {
         success = await _transportController.updateTransport(transport);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Transport updated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       } else {
         success = await _transportController.addTransport(transport);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Transport added successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       }
 
-      if (success) {
-        Navigator.of(context).pop();
+      if (success && mounted) {
+        Navigator.pop(context, true);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_transportController.error.value.isNotEmpty 
+                ? _transportController.error.value 
+                : 'Failed to save transport'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to save transport: ${e.toString()}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An error occurred: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -118,6 +152,16 @@ class _AddTransportFormState extends State<AddTransportForm> {
                           if (value == null || value.trim().isEmpty) {
                             return 'Please enter transport name';
                           }
+                          
+                          // Check for duplicate names
+                          final isDuplicate = _transportController.isDuplicateName(
+                            value.trim(), 
+                            excludeId: widget.isEdit ? widget.transport?.id : null
+                          );
+                          if (isDuplicate) {
+                            return 'A transport with this name already exists';
+                          }
+                          
                           return null;
                         },
                       ),
@@ -128,46 +172,6 @@ class _AddTransportFormState extends State<AddTransportForm> {
                         controller: _noController,
                         label: 'Vehicle Number',
                         hint: 'Enter vehicle number (optional)',
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXxl),
-                      
-                      // Preview Section
-                      _buildSectionHeader('Preview'),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppTheme.spacingLg),
-                        decoration: BoxDecoration(
-                          color: AppTheme.getCardColor(context),
-                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-                          border: Border.all(color: AppTheme.getBorderColor(context)),
-                          boxShadow: [AppTheme.getShadow(context)],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _nameController.text.isEmpty ? 'Transport Name' : _nameController.text,
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeLg,
-                                fontWeight: AppTheme.fontWeightSemiBold,
-                                color: AppTheme.getTextColor(context),
-                              ),
-                            ),
-                            if (_noController.text.isNotEmpty) ...[
-                              const SizedBox(height: AppTheme.spacingXs),
-                              Text(
-                                'Vehicle: ${_noController.text}',
-                                style: TextStyle(
-                                  fontSize: AppTheme.fontSizeMd,
-                                  color: AppTheme.getSecondaryTextColor(context),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
                       ),
                       
                       const SizedBox(height: AppTheme.spacingXxl),

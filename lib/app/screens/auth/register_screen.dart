@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_button.dart';
 import '../../components/app_input.dart';
+import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -18,10 +20,11 @@ class _RegisterScreenState extends State<RegisterScreen>
   final _companyController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  bool _isLoading = false;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+  
+  final AuthController _authController = Get.find<AuthController>();
 
   @override
   void initState() {
@@ -60,24 +63,61 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   void _handleRegister() async {
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      final name = _nameController.text.trim();
+      final email = _emailController.text.trim();
+      final company = _companyController.text.trim();
+      final password = _passwordController.text;
 
-      // Simulate registration delay
-      await Future.delayed(const Duration(seconds: 2));
+      try {
+        // Check if email already exists
+        final emailExists = await _authController.emailExists(email);
+        if (emailExists) {
+          _showErrorSnackbar('An account with this email already exists. Please use a different email or sign in.');
+          return;
+        }
 
-      setState(() {
-        _isLoading = false;
-      });
+        final success = await _authController.register(
+          name, 
+          email, 
+          password, 
+          company: company.isNotEmpty ? company : null,
+        );
+        
+        print('Registration result: $success');
+        
+        if (success) {
+          print('Registration successful, navigating to dashboard');
+          // Navigate to dashboard
+          Get.offAllNamed('/dashboard');
+        } else {
+          print('Registration failed - success returned false');
+          _showErrorSnackbar('Registration failed. Please try again.');
+        }
+      } catch (e) {
+        print('Registration exception caught: $e');
+        if (e.toString().contains('User with this email already exists')) {
+          _showErrorSnackbar('An account with this email already exists. Please use a different email or sign in.');
+        } else {
+          _showErrorSnackbar('Registration failed: ${e.toString()}');
+        }
+      }
+    }
+  }
 
-      // Navigate to dashboard
-      Navigator.pushReplacementNamed(context, '/dashboard');
+  void _showErrorSnackbar(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
   void _navigateToLogin() {
-    Navigator.pushReplacementNamed(context, '/login');
+    Get.toNamed('/login');
   }
 
   @override
@@ -257,7 +297,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               child: AppButton(
                                 text: 'Create Account',
                                 onPressed: _handleRegister,
-                                isLoading: _isLoading,
+                                isLoading: false,
                                 fullWidth: true,
                               ),
                             ),

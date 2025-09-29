@@ -70,7 +70,7 @@ class _AddClientFormState extends State<AddClientForm> {
 
     try {
       final client = Client(
-        id: widget.client?.id,
+        id: widget.isEdit ? widget.client!.id : null,
         name: _nameController.text.trim(),
         email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
         mobileNo: _mobileNoController.text.trim().isEmpty ? null : _mobileNoController.text.trim(),
@@ -82,19 +82,53 @@ class _AddClientFormState extends State<AddClientForm> {
       bool success;
       if (widget.isEdit) {
         success = await _clientController.updateClient(client);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Client updated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       } else {
         success = await _clientController.addClient(client);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Client added successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       }
 
-      if (success) {
-        Navigator.of(context).pop();
+      if (success && mounted) {
+        Navigator.pop(context, true);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_clientController.error.value.isNotEmpty 
+                ? _clientController.error.value 
+                : 'Failed to save client'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to save client: ${e.toString()}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An error occurred: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -135,6 +169,16 @@ class _AddClientFormState extends State<AddClientForm> {
                           if (value == null || value.isEmpty) {
                             return 'Please enter client name';
                           }
+                          
+                          // Check for duplicate names
+                          final isDuplicate = _clientController.isDuplicateName(
+                            value.trim(), 
+                            excludeId: widget.isEdit ? widget.client?.id : null
+                          );
+                          if (isDuplicate) {
+                            return 'A client with this name already exists';
+                          }
+                          
                           return null;
                         },
                       ),

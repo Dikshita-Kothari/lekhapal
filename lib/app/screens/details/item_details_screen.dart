@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_button.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/product_controller.dart';
+import '../../models/product.dart';
 
 class ItemDetailsScreen extends StatefulWidget {
-  final Map<String, dynamic> item;
+  final Product product;
 
   const ItemDetailsScreen({
     Key? key,
-    required this.item,
+    required this.product,
   }) : super(key: key);
 
   @override
@@ -17,6 +20,14 @@ class ItemDetailsScreen extends StatefulWidget {
 }
 
 class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
+  late ProductController _productController;
+
+  @override
+  void initState() {
+    super.initState();
+    _productController = Get.find<ProductController>();
+  }
+
   void _toggleTheme() {
     final themeProvider = ThemeProvider.of(context);
     if (themeProvider != null) {
@@ -28,14 +39,17 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     Navigator.pushNamed(
       context,
       '/add-item',
-      arguments: {'item': widget.item, 'isEdit': true},
+      arguments: {'product': widget.product, 'isEdit': true},
     ).then((result) {
       if (result != null) {
-        setState(() {
-          // Update item data if edited
-        });
+        _productController.refresh();
+        // Stay on details screen to show updated data
       }
     });
+  }
+
+  Product? get _currentProduct {
+    return _productController.products.firstWhereOrNull((p) => p.id == widget.product.id);
   }
 
   void _deleteItem() {
@@ -51,17 +65,35 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(context).pop();
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Item deleted successfully'),
-                    backgroundColor: AppTheme.warningStart,
-                  ),
-                );
+                final success = await _productController.deleteProductSafe(widget.product.id!);
+                if (success) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Item deleted successfully'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    Navigator.of(context).pop(); // Go back to list
+                  }
+                } else {
+                  // Show error message if deletion failed
+                  if (mounted && _productController.error.value.isNotEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(_productController.error.value),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
               },
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red,
+              ),
+              child: const Text('Delete'),
             ),
           ],
         );
@@ -87,159 +119,153 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             ),
             
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppTheme.spacingXl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Item Header Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppTheme.spacingXxl),
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.warningGradient,
-                        borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                        boxShadow: [AppTheme.getShadow(context)],
+              child: Obx(() {
+                final currentProduct = _currentProduct;
+                if (currentProduct == null) {
+                  return const Center(
+                    child: Text('Product not found'),
+                  );
+                }
+                
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppTheme.spacingXl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Item Header Card
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppTheme.spacingXxl),
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.warningGradient,
+                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+                          boxShadow: [AppTheme.getShadow(context)],
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                              ),
+                              child: const Icon(
+                                Icons.inventory,
+                                size: 40,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: AppTheme.spacingLg),
+                            Text(
+                              currentProduct.name,
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeXl,
+                                fontWeight: AppTheme.fontWeightBold,
+                                color: Colors.white,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppTheme.spacingXs),
+                            Text(
+                              currentProduct.hsnCode ?? 'No HSN Code',
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeMd,
+                                color: Colors.white70,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppTheme.spacingSm),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTheme.spacingLg,
+                                vertical: AppTheme.spacingXs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                                border: Border.all(
+                                  color: Colors.green,
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Text(
+                                'ACTIVE',
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizeXs,
+                                  fontWeight: AppTheme.fontWeightSemiBold,
+                                  color: Colors.green,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-                            ),
-                            child: const Icon(
-                              Icons.inventory,
-                              size: 40,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: AppTheme.spacingLg),
-                          Text(
-                            widget.item['name'] ?? 'Unknown Item',
-                            style: const TextStyle(
-                              fontSize: AppTheme.fontSizeXl,
-                              fontWeight: AppTheme.fontWeightBold,
-                              color: Colors.white,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: AppTheme.spacingXs),
-                          Text(
-                            widget.item['sku'] ?? 'No SKU',
-                            style: const TextStyle(
-                              fontSize: AppTheme.fontSizeMd,
-                              color: Colors.white70,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: AppTheme.spacingSm),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppTheme.spacingLg,
-                              vertical: AppTheme.spacingXs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _getStatusColor(widget.item['status']).withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
-                              border: Border.all(
-                                color: _getStatusColor(widget.item['status']),
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              widget.item['status']?.toUpperCase() ?? 'UNKNOWN',
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeXs,
-                                fontWeight: AppTheme.fontWeightSemiBold,
-                                color: _getStatusColor(widget.item['status']),
-                              ),
-                            ),
-                          ),
+                      
+                      const SizedBox(height: AppTheme.spacingXl),
+                      
+                      // Basic Information
+                      _buildSectionCard(
+                        'Basic Information',
+                        [
+                          _buildInfoRow('Name', currentProduct.name),
+                          _buildInfoRow('HSN Code', currentProduct.hsnCode ?? 'Not provided'),
+                          _buildInfoRow('Description', currentProduct.description ?? 'Not provided'),
+                          _buildInfoRow('Unit', currentProduct.unit ?? 'Not provided'),
                         ],
                       ),
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingXl),
-                    
-                    // Basic Information
-                    _buildSectionCard(
-                      'Basic Information',
-                      [
-                        _buildInfoRow('Name', widget.item['name'] ?? 'Not provided'),
-                        _buildInfoRow('SKU', widget.item['sku'] ?? 'Not provided'),
-                        _buildInfoRow('Description', widget.item['description'] ?? 'Not provided'),
-                        _buildInfoRow('Category', widget.item['category'] ?? 'Not provided'),
-                        _buildInfoRow('Status', widget.item['status'] ?? 'Not provided'),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingLg),
-                    
-                    // Pricing Information
-                    _buildSectionCard(
-                      'Pricing Information',
-                      [
-                        _buildInfoRow('Selling Price', '\$${widget.item['price']?.toStringAsFixed(2) ?? '0.00'}'),
-                        _buildInfoRow('Cost Price', '\$${widget.item['cost']?.toStringAsFixed(2) ?? '0.00'}'),
-                        _buildInfoRow('Tax Rate', '${widget.item['taxRate']?.toString() ?? '0'}%'),
-                        _buildInfoRow('Profit Margin', _calculateProfitMargin()),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingLg),
-                    
-                    // Inventory Information
-                    _buildSectionCard(
-                      'Inventory Information',
-                      [
-                        _buildInfoRow('Quantity', '${widget.item['quantity'] ?? 0}'),
-                        _buildInfoRow('Unit', widget.item['unit'] ?? 'Not specified'),
-                        _buildInfoRow('Total Value', _calculateTotalValue()),
-                      ],
-                    ),
-                    
-                    if (widget.item['notes'] != null && widget.item['notes'].isNotEmpty) ...[
+                      
+                      const SizedBox(height: AppTheme.spacingLg),
+                      
+                      // Pricing Information
+                      _buildSectionCard(
+                        'Pricing Information',
+                        [
+                          _buildInfoRow('Rate', '₹${currentProduct.rate.toStringAsFixed(2)}'),
+                          _buildInfoRow('Tax Rate', '${currentProduct.taxPercent?.toStringAsFixed(1) ?? '0.0'}%'),
+                          _buildInfoRow('Rate with Tax', _calculateRateWithTax(currentProduct)),
+                        ],
+                      ),
+                      
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       // Additional Information
                       _buildSectionCard(
                         'Additional Information',
                         [
-                          _buildInfoRow('Notes', widget.item['notes'] ?? 'Not provided'),
+                          _buildInfoRow('Created At', _formatDate(currentProduct.createdAt)),
+                          _buildInfoRow('Updated At', _formatDate(currentProduct.updatedAt)),
                         ],
                       ),
+                      
+                      const SizedBox(height: AppTheme.spacingLg),
+                      
+                      // Action Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              text: 'Edit Item',
+                              onPressed: _editItem,
+                              gradient: AppTheme.primaryGradient,
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.spacingLg),
+                          Expanded(
+                            child: AppButton(
+                              text: 'Delete',
+                              onPressed: _deleteItem,
+                              gradient: AppTheme.secondaryGradient,
+                            ),
+                          ),
+                        ],
+                      ),
+                      
+                      const SizedBox(height: AppTheme.spacingXl),
                     ],
-                    
-                    const SizedBox(height: AppTheme.spacingLg),
-                    
-                    // Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppButton(
-                            text: 'Edit Item',
-                            onPressed: _editItem,
-                            gradient: AppTheme.primaryGradient,
-                          ),
-                        ),
-                        const SizedBox(width: AppTheme.spacingLg),
-                        Expanded(
-                          child: AppButton(
-                            text: 'Delete',
-                            onPressed: _deleteItem,
-                            gradient: AppTheme.secondaryGradient,
-                          ),
-                        ),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingXl),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              }),
             ),
           ],
         ),
@@ -247,32 +273,15 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     );
   }
 
-  Color _getStatusColor(String? status) {
-    switch (status?.toLowerCase()) {
-      case 'active':
-        return Colors.green;
-      case 'inactive':
-        return Colors.red;
-      case 'discontinued':
-        return Colors.orange;
-      default:
-        return Colors.grey;
-    }
+  String _calculateRateWithTax(Product product) {
+    final rate = product.rate;
+    final taxPercent = product.taxPercent ?? 0.0;
+    final rateWithTax = rate + (rate * taxPercent / 100);
+    return '₹${rateWithTax.toStringAsFixed(2)}';
   }
 
-  String _calculateProfitMargin() {
-    final price = widget.item['price'] ?? 0.0;
-    final cost = widget.item['cost'] ?? 0.0;
-    if (cost == 0) return 'N/A';
-    final margin = ((price - cost) / cost) * 100;
-    return '${margin.toStringAsFixed(1)}%';
-  }
-
-  String _calculateTotalValue() {
-    final price = widget.item['price'] ?? 0.0;
-    final quantity = widget.item['quantity'] ?? 0;
-    final total = price * quantity;
-    return '\$${total.toStringAsFixed(2)}';
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
   }
 
   Widget _buildSectionCard(String title, List<Widget> children) {

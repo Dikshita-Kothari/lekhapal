@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_button.dart';
 import '../../components/app_input.dart';
+import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -17,10 +19,11 @@ class _LoginScreenState extends State<LoginScreen>
   final _passwordController = TextEditingController();
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
-  bool _isLoading = false;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+  
+  final AuthController _authController = Get.find<AuthController>();
 
   @override
   void initState() {
@@ -58,24 +61,42 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _handleSignIn() async {
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
 
-      // Simulate authentication delay
-      await Future.delayed(const Duration(seconds: 2));
+      try {
+        final success = await _authController.login(email, password);
+        
+        if (success) {
+          // Navigate to dashboard
+          Get.offAllNamed('/dashboard');
+        } else {
+          _showErrorSnackbar('Invalid email or password. Please try again.');
+        }
+      } catch (e) {
+        _showErrorSnackbar('Login failed. Please check your credentials and try again.');
+      }
+    }
+  }
 
-      setState(() {
-        _isLoading = false;
-      });
-
-      // Navigate to dashboard
-      Navigator.pushReplacementNamed(context, '/dashboard');
+  void _showErrorSnackbar(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
   void _navigateToRegister() {
-    Navigator.pushReplacementNamed(context, '/register');
+    Get.toNamed('/register');
+  }
+
+  void _navigateToForgotPassword() {
+    Get.toNamed('/forgotPassword');
   }
 
   @override
@@ -207,8 +228,25 @@ class _LoginScreenState extends State<LoginScreen>
                               child: AppButton(
                                 text: 'Sign In',
                                 onPressed: _handleSignIn,
-                                isLoading: _isLoading,
+                                isLoading: false,
                                 fullWidth: true,
+                              ),
+                            ),
+                            
+                            const SizedBox(height: AppTheme.spacingLg),
+                            
+                            // Forgot password link
+                            Center(
+                              child: GestureDetector(
+                                onTap: _navigateToForgotPassword,
+                                child: Text(
+                                  'Forgot Password?',
+                                  style: TextStyle(
+                                    color: AppTheme.primaryStart,
+                                    fontWeight: AppTheme.fontWeightMedium,
+                                    fontSize: AppTheme.fontSizeSm,
+                                  ),
+                                ),
                               ),
                             ),
                             

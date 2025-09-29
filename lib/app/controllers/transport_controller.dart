@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/transport.dart';
 import '../repositories/transport_repository.dart';
+import '../database/database_helper.dart';
 
 class TransportController extends GetxController {
   final TransportRepository _repository;
@@ -34,7 +36,6 @@ class TransportController extends GetxController {
       filteredTransports.value = result;
     } catch (e) {
       error.value = 'Failed to load transports: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
     } finally {
       isLoading.value = false;
     }
@@ -49,13 +50,12 @@ class TransportController extends GetxController {
       final id = await _repository.create(transport);
       if (id > 0) {
         await loadTransports(); // Refresh list
-        Get.snackbar('Success', 'Transport added successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Transport added successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to add transport: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -71,13 +71,12 @@ class TransportController extends GetxController {
       final success = await _repository.update(transport);
       if (success) {
         await loadTransports(); // Refresh list
-        Get.snackbar('Success', 'Transport updated successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Transport updated successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to update transport: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -93,13 +92,12 @@ class TransportController extends GetxController {
       final success = await _repository.delete(id);
       if (success) {
         await loadTransports(); // Refresh list
-        Get.snackbar('Success', 'Transport deleted successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Transport deleted successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to delete transport: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -151,6 +149,47 @@ class TransportController extends GetxController {
     } catch (e) {
       error.value = 'Failed to get transports with vehicles: ${e.toString()}';
       return [];
+    }
+  }
+
+  // Check if transport name already exists (excluding current transport in edit mode)
+  bool isDuplicateName(String name, {int? excludeId}) {
+    return transports.any((transport) => 
+        transport.name.toLowerCase().trim() == name.toLowerCase().trim() && 
+        transport.id != excludeId);
+  }
+
+  // Check if transport is used in any invoices
+  Future<bool> isTransportUsedInInvoices(int transportId) async {
+    try {
+      final db = DatabaseHelper.instance.database;
+      final result = await (await db).query(
+        'Invoices',
+        where: 'transport_id = ?',
+        whereArgs: [transportId],
+        limit: 1,
+      );
+      return result.isNotEmpty;
+    } catch (e) {
+      return false; // If error, allow deletion to prevent UI blocking
+    }
+  }
+
+  // Enhanced delete with usage check
+  Future<bool> deleteTransportSafe(int id) async {
+    try {
+      // Check if transport is used in invoices
+      final isUsed = await isTransportUsedInInvoices(id);
+      if (isUsed) {
+        error.value = 'This transport is used in existing invoices and cannot be deleted.';
+        return false;
+      }
+
+      // Proceed with normal deletion
+      return await deleteTransport(id);
+    } catch (e) {
+      error.value = 'Failed to delete transport: ${e.toString()}';
+      return false;
     }
   }
 

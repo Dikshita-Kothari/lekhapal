@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_button.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/transport_controller.dart';
+import '../../models/transport.dart';
 
 class TransportDetailsScreen extends StatefulWidget {
-  final Map<String, dynamic> transport;
+  final Transport transport;
 
   const TransportDetailsScreen({
     Key? key,
@@ -17,6 +20,14 @@ class TransportDetailsScreen extends StatefulWidget {
 }
 
 class _TransportDetailsScreenState extends State<TransportDetailsScreen> {
+  late TransportController _transportController;
+
+  @override
+  void initState() {
+    super.initState();
+    _transportController = Get.find<TransportController>();
+  }
+
   void _toggleTheme() {
     final themeProvider = ThemeProvider.of(context);
     if (themeProvider != null) {
@@ -31,9 +42,8 @@ class _TransportDetailsScreenState extends State<TransportDetailsScreen> {
       arguments: {'transport': widget.transport, 'isEdit': true},
     ).then((result) {
       if (result != null) {
-        setState(() {
-          // Update transport data if edited
-        });
+        _transportController.refresh();
+        // Stay on details screen to show updated data
       }
     });
   }
@@ -51,22 +61,44 @@ class _TransportDetailsScreenState extends State<TransportDetailsScreen> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(context).pop();
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Transport deleted successfully'),
-                    backgroundColor: AppTheme.warningStart,
-                  ),
-                );
+                final success = await _transportController.deleteTransportSafe(widget.transport.id!);
+                if (success) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Transport deleted successfully'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    Navigator.of(context).pop(); // Go back to list
+                  }
+                } else {
+                  // Show error message if deletion failed
+                  if (mounted && _transportController.error.value.isNotEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(_transportController.error.value),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
               },
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red,
+              ),
+              child: const Text('Delete'),
             ),
           ],
         );
       },
     );
+  }
+
+  Transport? get _currentTransport {
+    return _transportController.transports.firstWhereOrNull((t) => t.id == widget.transport.id);
   }
 
   @override
@@ -87,156 +119,139 @@ class _TransportDetailsScreenState extends State<TransportDetailsScreen> {
             ),
             
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppTheme.spacingXl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Transport Header Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppTheme.spacingXxl),
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.successGradient,
-                        borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
-                        boxShadow: [AppTheme.getShadow(context)],
+              child: Obx(() {
+                final currentTransport = _currentTransport;
+                if (currentTransport == null) {
+                  return const Center(
+                    child: Text('Transport not found'),
+                  );
+                }
+                
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppTheme.spacingXl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Transport Header Card
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppTheme.spacingXxl),
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.secondaryGradient,
+                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusLarge),
+                          boxShadow: [AppTheme.getShadow(context)],
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+                              ),
+                              child: const Icon(
+                                Icons.local_shipping,
+                                size: 40,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: AppTheme.spacingLg),
+                            Text(
+                              currentTransport.name,
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeXl,
+                                fontWeight: AppTheme.fontWeightBold,
+                                color: Colors.white,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppTheme.spacingXs),
+                            Text(
+                              currentTransport.no ?? 'No vehicle number',
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeMd,
+                                color: Colors.white70,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppTheme.spacingSm),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTheme.spacingLg,
+                                vertical: AppTheme.spacingXs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                                border: Border.all(
+                                  color: Colors.green,
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Text(
+                                'ACTIVE',
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizeXs,
+                                  fontWeight: AppTheme.fontWeightSemiBold,
+                                  color: Colors.green,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-                            ),
-                            child: const Icon(
-                              Icons.local_shipping,
-                              size: 40,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: AppTheme.spacingLg),
-                          Text(
-                            widget.transport['name'] ?? 'Unknown Transport',
-                            style: const TextStyle(
-                              fontSize: AppTheme.fontSizeXl,
-                              fontWeight: AppTheme.fontWeightBold,
-                              color: Colors.white,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: AppTheme.spacingXs),
-                          Text(
-                            widget.transport['type'] ?? '',
-                            style: const TextStyle(
-                              fontSize: AppTheme.fontSizeMd,
-                              color: Colors.white70,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: AppTheme.spacingSm),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppTheme.spacingLg,
-                              vertical: AppTheme.spacingXs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _getStatusColor(widget.transport['status']).withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
-                              border: Border.all(
-                                color: _getStatusColor(widget.transport['status']),
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              widget.transport['status']?.toUpperCase() ?? 'UNKNOWN',
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeXs,
-                                fontWeight: AppTheme.fontWeightSemiBold,
-                                color: _getStatusColor(widget.transport['status']),
-                              ),
-                            ),
-                          ),
+                      
+                      const SizedBox(height: AppTheme.spacingXl),
+                      
+                      // Basic Information
+                      _buildSectionCard(
+                        'Basic Information',
+                        [
+                          _buildInfoRow('Name', currentTransport.name),
+                          _buildInfoRow('Vehicle Number', currentTransport.no ?? 'Not provided'),
                         ],
                       ),
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingXl),
-                    
-                    // Transport Information
-                    _buildSectionCard(
-                      'Transport Information',
-                      [
-                        _buildInfoRow('Name', widget.transport['name'] ?? 'Not provided'),
-                        _buildInfoRow('Type', widget.transport['type'] ?? 'Not provided'),
-                        _buildInfoRow('Capacity', widget.transport['capacity'] ?? 'Not provided'),
-                        _buildInfoRow('Status', widget.transport['status'] ?? 'Not provided'),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingLg),
-                    
-                    // Driver Information
-                    _buildSectionCard(
-                      'Driver Information',
-                      [
-                        _buildInfoRow('Driver Name', widget.transport['driverName'] ?? 'Not provided'),
-                        _buildInfoRow('Driver Phone', widget.transport['driverPhone'] ?? 'Not provided'),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingLg),
-                    
-                    // Registration Information
-                    _buildSectionCard(
-                      'Registration Information',
-                      [
-                        _buildInfoRow('License Plate', widget.transport['licensePlate'] ?? 'Not provided'),
-                        _buildInfoRow('Registration Number', widget.transport['registrationNumber'] ?? 'Not provided'),
-                        _buildInfoRow('Insurance Number', widget.transport['insuranceNumber'] ?? 'Not provided'),
-                      ],
-                    ),
-                    
-                    if (widget.transport['notes'] != null && widget.transport['notes'].isNotEmpty) ...[
+                      
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       // Additional Information
                       _buildSectionCard(
                         'Additional Information',
                         [
-                          _buildInfoRow('Notes', widget.transport['notes'] ?? 'Not provided'),
+                          _buildInfoRow('Created At', _formatDate(currentTransport.createdAt)),
+                          _buildInfoRow('Updated At', _formatDate(currentTransport.updatedAt)),
                         ],
                       ),
+                      
+                      const SizedBox(height: AppTheme.spacingLg),
+                      
+                      // Action Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              text: 'Edit Transport',
+                              onPressed: _editTransport,
+                              gradient: AppTheme.primaryGradient,
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.spacingLg),
+                          Expanded(
+                            child: AppButton(
+                              text: 'Delete',
+                              onPressed: _deleteTransport,
+                              gradient: AppTheme.secondaryGradient,
+                            ),
+                          ),
+                        ],
+                      ),
+                      
+                      const SizedBox(height: AppTheme.spacingXl),
                     ],
-                    
-                    const SizedBox(height: AppTheme.spacingLg),
-                    
-                    // Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppButton(
-                            text: 'Edit Transport',
-                            onPressed: _editTransport,
-                            gradient: AppTheme.primaryGradient,
-                          ),
-                        ),
-                        const SizedBox(width: AppTheme.spacingLg),
-                        Expanded(
-                          child: AppButton(
-                            text: 'Delete',
-                            onPressed: _deleteTransport,
-                            gradient: AppTheme.secondaryGradient,
-                          ),
-                        ),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppTheme.spacingXl),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              }),
             ),
           ],
         ),
@@ -244,17 +259,11 @@ class _TransportDetailsScreenState extends State<TransportDetailsScreen> {
     );
   }
 
-  Color _getStatusColor(String? status) {
-    switch (status?.toLowerCase()) {
-      case 'active':
-        return Colors.green;
-      case 'maintenance':
-        return Colors.orange;
-      case 'inactive':
-        return Colors.red;
-      default:
-        return Colors.grey;
+  String _formatDate(DateTime? date) {
+    if (date == null) {
+      return 'Not provided';
     }
+    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}:${date.second.toString().padLeft(2, '0')}';
   }
 
   Widget _buildSectionCard(String title, List<Widget> children) {

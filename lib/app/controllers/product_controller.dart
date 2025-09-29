@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/product.dart';
 import '../repositories/product_repository.dart';
+import '../database/database_helper.dart';
 
 class ProductController extends GetxController {
   final ProductRepository _repository;
@@ -34,7 +36,6 @@ class ProductController extends GetxController {
       filteredProducts.value = result;
     } catch (e) {
       error.value = 'Failed to load products: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
     } finally {
       isLoading.value = false;
     }
@@ -49,13 +50,12 @@ class ProductController extends GetxController {
       final id = await _repository.create(product);
       if (id > 0) {
         await loadProducts(); // Refresh list
-        Get.snackbar('Success', 'Product added successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Product added successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to add product: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -71,13 +71,12 @@ class ProductController extends GetxController {
       final success = await _repository.update(product);
       if (success) {
         await loadProducts(); // Refresh list
-        Get.snackbar('Success', 'Product updated successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Product updated successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to update product: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -93,13 +92,12 @@ class ProductController extends GetxController {
       final success = await _repository.delete(id);
       if (success) {
         await loadProducts(); // Refresh list
-        Get.snackbar('Success', 'Product deleted successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Product deleted successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to delete product: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -160,6 +158,47 @@ class ProductController extends GetxController {
     } catch (e) {
       error.value = 'Failed to get products in price range: ${e.toString()}';
       return [];
+    }
+  }
+
+  // Check if product name already exists (excluding current product in edit mode)
+  bool isDuplicateName(String name, {int? excludeId}) {
+    return products.any((product) => 
+        product.name.toLowerCase().trim() == name.toLowerCase().trim() && 
+        product.id != excludeId);
+  }
+
+  // Check if product is used in any invoice items
+  Future<bool> isProductUsedInInvoices(int productId) async {
+    try {
+      final db = DatabaseHelper.instance.database;
+      final result = await (await db).query(
+        'InvoiceItems',
+        where: 'product_id = ?',
+        whereArgs: [productId],
+        limit: 1,
+      );
+      return result.isNotEmpty;
+    } catch (e) {
+      return false; // If error, allow deletion to prevent UI blocking
+    }
+  }
+
+  // Enhanced delete with usage check
+  Future<bool> deleteProductSafe(int id) async {
+    try {
+      // Check if product is used in invoice items
+      final isUsed = await isProductUsedInInvoices(id);
+      if (isUsed) {
+        error.value = 'Cannot Delete: This item is used in existing invoices and cannot be deleted.';
+        return false;
+      }
+
+      // Proceed with normal deletion
+      return await deleteProduct(id);
+    } catch (e) {
+      error.value = 'Failed to delete product: ${e.toString()}';
+      return false;
     }
   }
 

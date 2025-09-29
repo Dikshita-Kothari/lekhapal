@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/app_button.dart';
 import '../../theme/app_theme.dart';
-import '../../providers/theme_provider.dart';
+import '../../controllers/theme_controller.dart';
+import '../../controllers/profile_controller.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({Key? key}) : super(key: key);
@@ -24,8 +26,16 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   final _companyController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _stateController = TextEditingController();
+  final _countryController = TextEditingController();
+  final _zipController = TextEditingController();
+  final _gstController = TextEditingController();
+  final _panController = TextEditingController();
+  final _websiteController = TextEditingController();
   
   bool _isLoading = false;
+  late final ProfileController _profileController;
 
   @override
   void initState() {
@@ -52,7 +62,48 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     ));
     
     _animationController.forward();
-    _loadProfileData();
+
+    _profileController = Get.find<ProfileController>();
+    _prefillFromCurrentUser();
+  }
+
+  void _prefillFromCurrentUser() {
+    final user = _profileController.currentUser.value;
+    if (user != null) {
+      _fullNameController.text = user.name;
+      _emailController.text = user.email;
+      _companyController.text = user.company ?? '';
+      _phoneController.text = user.phone ?? '';
+      _addressController.text = user.address ?? '';
+      _cityController.text = user.city ?? '';
+      _stateController.text = user.state ?? '';
+      _countryController.text = user.country ?? '';
+      _zipController.text = user.zipCode ?? '';
+      _gstController.text = user.gstNo ?? '';
+      _panController.text = user.panNo ?? '';
+      _websiteController.text = user.website ?? '';
+    } else {
+      // Attempt to load then prefill when done
+      _profileController.loadProfile().then((_) {
+        final u = _profileController.currentUser.value;
+        if (u != null && mounted) {
+          setState(() {
+            _fullNameController.text = u.name;
+            _emailController.text = u.email;
+            _companyController.text = u.company ?? '';
+            _phoneController.text = u.phone ?? '';
+            _addressController.text = u.address ?? '';
+            _cityController.text = u.city ?? '';
+            _stateController.text = u.state ?? '';
+            _countryController.text = u.country ?? '';
+            _zipController.text = u.zipCode ?? '';
+            _gstController.text = u.gstNo ?? '';
+            _panController.text = u.panNo ?? '';
+            _websiteController.text = u.website ?? '';
+          });
+        }
+      });
+    }
   }
 
   @override
@@ -63,52 +114,66 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     _companyController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
+    _cityController.dispose();
+    _stateController.dispose();
+    _countryController.dispose();
+    _zipController.dispose();
+    _gstController.dispose();
+    _panController.dispose();
+    _websiteController.dispose();
     super.dispose();
   }
 
-  void _loadProfileData() {
-    // Load existing profile data
-    _fullNameController.text = 'John Smith';
-    _emailController.text = 'john.smith@example.com';
-    _companyController.text = 'Smith Consulting LLC';
-    _phoneController.text = '+1 (555) 123-4567';
-    _addressController.text = '123 Main St, City, State 12345';
-  }
-
-  void _toggleTheme() {
-    final themeProvider = ThemeProvider.of(context);
-    if (themeProvider != null) {
-      themeProvider.toggleTheme();
-    }
-  }
-
-  void _saveProfile() async {
+  Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
     });
 
-    // Simulate API call
-    await Future.delayed(const Duration(seconds: 2));
+    final ok = await _profileController.updateProfile(
+      name: _fullNameController.text.trim(),
+      email: _emailController.text.trim(),
+      company: _companyController.text.trim().isEmpty ? null : _companyController.text.trim(),
+      phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
+      city: _cityController.text.trim().isEmpty ? null : _cityController.text.trim(),
+      state: _stateController.text.trim().isEmpty ? null : _stateController.text.trim(),
+      country: _countryController.text.trim().isEmpty ? null : _countryController.text.trim(),
+      zipCode: _zipController.text.trim().isEmpty ? null : _zipController.text.trim(),
+      gstNo: _gstController.text.trim().isEmpty ? null : _gstController.text.trim(),
+      panNo: _panController.text.trim().isEmpty ? null : _panController.text.trim(),
+      website: _websiteController.text.trim().isEmpty ? null : _websiteController.text.trim(),
+    );
 
     setState(() {
       _isLoading = false;
     });
 
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profile updated successfully!'),
-        backgroundColor: AppTheme.successStart,
-      ),
-    );
+    if (!mounted) return;
 
-    Navigator.pop(context);
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile updated successfully!'),
+          backgroundColor: AppTheme.successStart,
+        ),
+      );
+      Navigator.pop(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Failed to update profile'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Get.find<ThemeController>().isDarkMode;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -118,7 +183,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             AppHeader(
               title: 'Edit Profile',
               showBackButton: true,
-              isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+              isDarkMode: isDarkMode,
               showThemeToggle: false,
               showProfile: false,
               showLogout: false,
@@ -167,17 +232,16 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                 
                                 const SizedBox(height: AppTheme.spacingLg),
                                 
-                                // Change Avatar Button
+                                // Change Avatar Button (placeholder)
                                 AppButton(
                                   text: '📷 Change Avatar',
                                   onPressed: () {
-                                    // TODO: Implement avatar change functionality
-                                                                         ScaffoldMessenger.of(context).showSnackBar(
-                                       const SnackBar(
-                                         content: Text('Avatar change feature coming soon!'),
-                                         backgroundColor: AppTheme.primaryStart,
-                                       ),
-                                     );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Avatar change feature coming soon!'),
+                                        backgroundColor: AppTheme.primaryStart,
+                                      ),
+                                    );
                                   },
                                   type: AppButtonType.secondary,
                                   fullWidth: false,
@@ -250,12 +314,6 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                   controller: _companyController,
                                   label: 'Company',
                                   hint: 'Enter your company name',
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please enter your company name';
-                                    }
-                                    return null;
-                                  },
                                 ),
                                 
                                 const SizedBox(height: AppTheme.spacingLg),
@@ -266,12 +324,6 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                   label: 'Phone Number',
                                   hint: 'Enter your phone number',
                                   keyboardType: TextInputType.phone,
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please enter your phone number';
-                                    }
-                                    return null;
-                                  },
                                 ),
                                 
                                 const SizedBox(height: AppTheme.spacingLg),
@@ -282,12 +334,82 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                   label: 'Address',
                                   hint: 'Enter your address',
                                   maxLines: 3,
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please enter your address';
-                                    }
-                                    return null;
-                                  },
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // City
+                                AppInput(
+                                  controller: _cityController,
+                                  label: 'City',
+                                  hint: 'Enter your city',
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // State
+                                AppInput(
+                                  controller: _stateController,
+                                  label: 'State',
+                                  hint: 'Enter your state',
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // Country
+                                AppInput(
+                                  controller: _countryController,
+                                  label: 'Country',
+                                  hint: 'Enter your country',
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // ZIP / Postal Code
+                                AppInput(
+                                  controller: _zipController,
+                                  label: 'ZIP / Postal Code',
+                                  hint: 'Enter ZIP or postal code',
+                                  keyboardType: TextInputType.text,
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingXl),
+                                
+                                Text(
+                                  'Business Details',
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontSizeLg,
+                                    fontWeight: AppTheme.fontWeightSemiBold,
+                                    color: AppTheme.getTextColor(context),
+                                  ),
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // GST No
+                                AppInput(
+                                  controller: _gstController,
+                                  label: 'GST No',
+                                  hint: 'Enter GST number',
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // PAN No
+                                AppInput(
+                                  controller: _panController,
+                                  label: 'PAN No',
+                                  hint: 'Enter PAN number',
+                                ),
+                                
+                                const SizedBox(height: AppTheme.spacingLg),
+                                
+                                // Website
+                                AppInput(
+                                  controller: _websiteController,
+                                  label: 'Website',
+                                  hint: 'https://yourcompany.com',
+                                  keyboardType: TextInputType.url,
                                 ),
                               ],
                             ),

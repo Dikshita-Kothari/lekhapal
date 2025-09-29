@@ -34,12 +34,13 @@ class AppDropdown<T> extends StatelessWidget {
             color: AppTheme.getTextColor(context),
           ),
         ),
-        const SizedBox(height: AppTheme.spacingXs),
+        const SizedBox(height: AppTheme.spacingMd),
         DropdownButtonFormField<T>(
           value: value,
           items: items,
           onChanged: enabled ? onChanged : null,
           validator: validator,
+          isExpanded: true,
           hint: hint != null
               ? Text(
                   hint!,

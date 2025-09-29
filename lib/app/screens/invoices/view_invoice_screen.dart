@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_button.dart';
+import '../../components/template_selection_dialog.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/invoice_controller.dart';
+import '../../controllers/template_controller.dart';
+import '../../models/Invoice.dart';
+import '../../models/InvoiceItem.dart';
+import '../../models/client.dart';
+import '../../models/transport.dart';
+import '../../services/pdf_service.dart';
 
 class ViewInvoiceScreen extends StatefulWidget {
-  final Map<String, dynamic> invoice;
+  final Invoice invoice;
 
   const ViewInvoiceScreen({
     Key? key,
@@ -18,6 +27,51 @@ class ViewInvoiceScreen extends StatefulWidget {
 }
 
 class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
+  late InvoiceController _invoiceController;
+  List<InvoiceItem> _invoiceItems = [];
+  Client? _client;
+  Transport? _transport;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _invoiceController = Get.find<InvoiceController>();
+    _loadInvoiceData();
+  }
+
+  void _loadInvoiceData() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Load invoice items
+      _invoiceItems = await _invoiceController.getInvoiceItems(widget.invoice.id!);
+      
+      // Load client data
+      _client = _invoiceController.clients.firstWhereOrNull((c) => c.id == widget.invoice.clientId);
+      
+      // Load transport data if exists
+      if (widget.invoice.transportId != null) {
+        _transport = _invoiceController.transports.firstWhereOrNull((t) => t.id == widget.invoice.transportId);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error loading invoice data: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
   void _toggleTheme() {
     final themeProvider = ThemeProvider.of(context);
     if (themeProvider != null) {
@@ -25,52 +79,151 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
     }
   }
 
-  void _editInvoice() {
-    Navigator.pushNamed(
+  void _editInvoice() async {
+    final result = await Navigator.pushNamed(
       context,
-      '/edit-invoice',
-      arguments: {'invoice': widget.invoice},
-    ).then((result) {
-      if (result != null) {
-        setState(() {
-          // Update invoice data if edited
-        });
-      }
-    });
+      '/createInvoice',
+      arguments: widget.invoice,
+    );
+    if (result == true) {
+      Navigator.pop(context, true); // Return to list with refresh signal
+    }
   }
 
-  void _downloadInvoice() {
-    // Simulate download
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Invoice downloaded successfully!'),
-        backgroundColor: AppTheme.successStart,
-      ),
+  void _deleteInvoice() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Invoice'),
+          content: Text('Are you sure you want to delete invoice ${widget.invoice.invoiceNo}?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      final success = await _invoiceController.deleteInvoice(widget.invoice.id!);
+      if (success) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Invoice deleted successfully'),
+              backgroundColor: AppTheme.successStart,
+            ),
+          );
+        }
+        Navigator.pop(context, true); // Return to list with refresh signal
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Failed to delete invoice'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  void _downloadInvoice() async {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return TemplateSelectionDialog(
+          title: 'Download Invoice',
+          actionText: 'Download PDF',
+          invoice: widget.invoice,
+          onTemplateSelected: (template) async {
+            try {
+              final pdfService = Get.find<PdfService>();
+              await pdfService.downloadPdf(widget.invoice, template);
+              
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Invoice downloaded with ${template.name} template'),
+                    backgroundColor: AppTheme.successStart,
+                  ),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Failed to download invoice: $e'),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
+            }
+          },
+        );
+      },
     );
   }
 
   void _printInvoice() {
     // Simulate print
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Invoice sent to printer!'),
-        backgroundColor: AppTheme.successStart,
-      ),
-    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invoice sent to printer!'),
+          backgroundColor: AppTheme.successStart,
+        ),
+      );
+    }
   }
 
-  void _shareInvoice() {
-    // Simulate share
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Invoice shared successfully!'),
-        backgroundColor: AppTheme.successStart,
-      ),
-    );
-  }
-
-  void _markAsPaid() {
+  void _shareInvoice() async {
     showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return TemplateSelectionDialog(
+          title: 'Share Invoice',
+          actionText: 'Share PDF',
+          invoice: widget.invoice,
+          onTemplateSelected: (template) async {
+            try {
+              final pdfService = Get.find<PdfService>();
+              await pdfService.sharePdf(widget.invoice, template);
+              
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Invoice shared with ${template.name} template'),
+                    backgroundColor: AppTheme.successStart,
+                  ),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Failed to share invoice: $e'),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
+            }
+          },
+        );
+      },
+    );
+  }
+
+  void _markAsPaid() async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -78,32 +231,70 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
           content: const Text('Are you sure you want to mark this invoice as paid?'),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Navigator.of(context).pop(false),
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                setState(() {
-                  widget.invoice['status'] = 'paid';
-                });
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Invoice marked as paid'),
-                    backgroundColor: AppTheme.successStart,
-                  ),
-                );
-              },
+              onPressed: () => Navigator.of(context).pop(true),
               child: const Text('Mark as Paid'),
             ),
           ],
         );
       },
     );
+
+    if (confirmed == true) {
+      final updatedInvoice = widget.invoice.copyWith(status: 'paid');
+      final success = await _invoiceController.updateInvoice(updatedInvoice, _invoiceItems);
+      
+      if (success) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Invoice marked as paid'),
+              backgroundColor: AppTheme.successStart,
+            ),
+          );
+        }
+        Navigator.pop(context, true); // Return to list with refresh signal
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Failed to update invoice status'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppHeader(
+                title: 'Invoice Details',
+                showBackButton: true,
+                isDarkMode: ThemeProvider.of(context)?.isDarkMode ?? false,
+                showThemeToggle: false,
+                showProfile: false,
+                showLogout: false,
+              ),
+              const Expanded(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -152,7 +343,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                   ),
                                   const SizedBox(height: AppTheme.spacingXs),
                                   Text(
-                                    widget.invoice['invoiceNumber'] ?? 'N/A',
+                                    widget.invoice.invoiceNo,
                                     style: const TextStyle(
                                       fontSize: AppTheme.fontSizeMd,
                                       color: Colors.white70,
@@ -166,19 +357,19 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                   vertical: AppTheme.spacingXs,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _getStatusColor(widget.invoice['status']).withOpacity(0.2),
+                                  color: _getStatusColor(widget.invoice.status).withOpacity(0.2),
                                   borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
                                   border: Border.all(
-                                    color: _getStatusColor(widget.invoice['status']),
+                                    color: _getStatusColor(widget.invoice.status),
                                     width: 1,
                                   ),
                                 ),
                                 child: Text(
-                                  widget.invoice['status']?.toUpperCase() ?? 'UNKNOWN',
+                                  widget.invoice.status.toUpperCase(),
                                   style: TextStyle(
                                     fontSize: AppTheme.fontSizeXs,
                                     fontWeight: AppTheme.fontWeightSemiBold,
-                                    color: _getStatusColor(widget.invoice['status']),
+                                    color: _getStatusColor(widget.invoice.status),
                                   ),
                                 ),
                               ),
@@ -199,7 +390,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                     ),
                                   ),
                                   Text(
-                                    widget.invoice['date'] ?? 'N/A',
+                                    widget.invoice.date,
                                     style: const TextStyle(
                                       fontSize: AppTheme.fontSizeMd,
                                       fontWeight: AppTheme.fontWeightSemiBold,
@@ -219,7 +410,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                     ),
                                   ),
                                   Text(
-                                    widget.invoice['dueDate'] ?? 'N/A',
+                                    widget.invoice.dueDate ?? 'Not Set',
                                     style: const TextStyle(
                                       fontSize: AppTheme.fontSizeMd,
                                       fontWeight: AppTheme.fontWeightSemiBold,
@@ -241,7 +432,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                       'Bill To',
                       [
                         Text(
-                          widget.invoice['clientName'] ?? 'Unknown Client',
+                          _client?.name ?? 'Unknown Client',
                           style: TextStyle(
                             fontSize: AppTheme.fontSizeLg,
                             fontWeight: AppTheme.fontWeightSemiBold,
@@ -250,16 +441,26 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                         ),
                         const SizedBox(height: AppTheme.spacingXs),
                         Text(
-                          widget.invoice['clientEmail'] ?? '',
+                          _client?.email ?? '',
                           style: TextStyle(
                             fontSize: AppTheme.fontSizeSm,
                             color: AppTheme.getSecondaryTextColor(context),
                           ),
                         ),
-                        if (widget.invoice['clientPhone'] != null) ...[
+                        if (_client?.mobileNo != null) ...[
                           const SizedBox(height: AppTheme.spacingXs),
                           Text(
-                            widget.invoice['clientPhone'],
+                            _client!.mobileNo ?? '',
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeSm,
+                              color: AppTheme.getSecondaryTextColor(context),
+                            ),
+                          ),
+                        ],
+                        if (_client?.address != null) ...[
+                          const SizedBox(height: AppTheme.spacingXs),
+                          Text(
+                            _client!.address ?? '',
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeSm,
                               color: AppTheme.getSecondaryTextColor(context),
@@ -269,13 +470,40 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                       ],
                     ),
                     
+                    if (_transport != null) ...[
+                      const SizedBox(height: AppTheme.spacingLg),
+                      
+                      // Transport Information
+                      _buildSectionCard(
+                        'Transport Details',
+                        [
+                          Text(
+                            _transport!.name,
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeLg,
+                              fontWeight: AppTheme.fontWeightSemiBold,
+                              color: AppTheme.getTextColor(context),
+                            ),
+                          ),
+                          const SizedBox(height: AppTheme.spacingXs),
+                          Text(
+                            'Vehicle No: ${_transport!.no}',
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeSm,
+                              color: AppTheme.getSecondaryTextColor(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    
                     const SizedBox(height: AppTheme.spacingLg),
                     
                     // Invoice Items
                     _buildSectionCard(
                       'Items',
                       [
-                        ...(widget.invoice['items'] as List<Map<String, dynamic>>? ?? []).map((item) {
+                        ..._invoiceItems.map((item) {
                           return Container(
                             margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
                             padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -292,7 +520,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        item['name'] ?? 'Unknown Item',
+                                        item.itemName,
                                         style: TextStyle(
                                           fontSize: AppTheme.fontSizeMd,
                                           fontWeight: AppTheme.fontWeightSemiBold,
@@ -301,7 +529,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '\$${item['total']?.toStringAsFixed(2) ?? '0.00'}',
+                                      '₹${item.amount.toStringAsFixed(2)}',
                                       style: const TextStyle(
                                         fontSize: AppTheme.fontSizeLg,
                                         fontWeight: AppTheme.fontWeightBold,
@@ -312,7 +540,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                 ),
                                 const SizedBox(height: AppTheme.spacingXs),
                                 Text(
-                                  item['description'] ?? '',
+                                  item.productId != null ? 'Product Item' : 'Custom Item',
                                   style: TextStyle(
                                     fontSize: AppTheme.fontSizeSm,
                                     color: AppTheme.getSecondaryTextColor(context),
@@ -323,14 +551,14 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Qty: ${item['quantity'] ?? 1}',
+                                      'Qty: ${item.quantity}',
                                       style: TextStyle(
                                         fontSize: AppTheme.fontSizeSm,
                                         color: AppTheme.getSecondaryTextColor(context),
                                       ),
                                     ),
                                     Text(
-                                      '\$${item['price']?.toStringAsFixed(2) ?? '0.00'} each',
+                                      '₹${item.rate.toStringAsFixed(2)} each',
                                       style: TextStyle(
                                         fontSize: AppTheme.fontSizeSm,
                                         color: AppTheme.getSecondaryTextColor(context),
@@ -351,14 +579,14 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                     _buildSectionCard(
                       'Summary',
                       [
-                        _buildSummaryRow('Subtotal', '\$${widget.invoice['subtotal']?.toStringAsFixed(2) ?? '0.00'}'),
-                        _buildSummaryRow('Tax (${widget.invoice['taxRate'] ?? 0}%)', '\$${widget.invoice['tax']?.toStringAsFixed(2) ?? '0.00'}'),
+                        _buildSummaryRow('Subtotal', '₹${_calculateSubtotal().toStringAsFixed(2)}'),
+                        _buildSummaryRow('GST (${widget.invoice.gst}%)', '₹${_calculateGST().toStringAsFixed(2)}'),
                         const Divider(),
-                        _buildSummaryRow('Total', '\$${widget.invoice['total']?.toStringAsFixed(2) ?? '0.00'}', isTotal: true),
+                        _buildSummaryRow('Total', '₹${widget.invoice.total.toStringAsFixed(2)}', isTotal: true),
                       ],
                     ),
                     
-                    if (widget.invoice['notes'] != null && widget.invoice['notes'].isNotEmpty) ...[
+                    if (widget.invoice.notes != null && widget.invoice.notes!.isNotEmpty) ...[
                       const SizedBox(height: AppTheme.spacingLg),
                       
                       // Notes
@@ -366,7 +594,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                         'Notes',
                         [
                           Text(
-                            widget.invoice['notes'],
+                            widget.invoice.notes!,
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeSm,
                               color: AppTheme.getTextColor(context),
@@ -393,34 +621,28 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                             const SizedBox(width: AppTheme.spacingLg),
                             Expanded(
                               child: AppButton(
-                                text: 'Download',
-                                onPressed: _downloadInvoice,
-                                gradient: AppTheme.successGradient,
+                                text: 'Delete',
+                                onPressed: _deleteInvoice,
+                                gradient: AppTheme.warningGradient,
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: AppTheme.spacingLg),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AppButton(
-                                text: 'Print',
-                                onPressed: _printInvoice,
-                                gradient: AppTheme.warningGradient,
-                              ),
-                            ),
-                            const SizedBox(width: AppTheme.spacingLg),
-                            Expanded(
-                              child: AppButton(
-                                text: 'Share',
-                                onPressed: _shareInvoice,
-                                gradient: AppTheme.secondaryGradient,
-                              ),
-                            ),
-                          ],
+                        AppButton(
+                          text: 'Download PDF',
+                          onPressed: () => _downloadInvoice(),
+                          gradient: AppTheme.primaryGradient,
+                          fullWidth: true,
                         ),
-                        if (widget.invoice['status'] != 'paid') ...[
+                        const SizedBox(height: AppTheme.spacingMd),
+                        AppButton(
+                          text: 'Share Invoice',
+                          onPressed: () => _shareInvoice(),
+                          gradient: AppTheme.secondaryGradient,
+                          fullWidth: true,
+                        ),
+                        if (widget.invoice.status != 'paid') ...[
                           const SizedBox(height: AppTheme.spacingLg),
                           SizedBox(
                             width: double.infinity,
@@ -445,13 +667,26 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
     );
   }
 
-  Color _getStatusColor(String? status) {
-    switch (status?.toLowerCase()) {
+  double _calculateSubtotal() {
+    return _invoiceItems.fold(0.0, (sum, item) => sum + item.amount);
+  }
+
+  double _calculateGST() {
+    final subtotal = _calculateSubtotal();
+    return subtotal * (widget.invoice.gst / 100);
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
       case 'paid':
         return Colors.green;
+      case 'sent':
+        return Colors.blue;
       case 'pending':
         return Colors.orange;
-      case 'overdue':
+      case 'draft':
+        return Colors.grey;
+      case 'cancelled':
         return Colors.red;
       default:
         return Colors.grey;

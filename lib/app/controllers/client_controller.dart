@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/client.dart';
 import '../repositories/client_repository.dart';
+import '../database/database_helper.dart';
 
 class ClientController extends GetxController {
   final ClientRepository _repository;
@@ -34,7 +36,7 @@ class ClientController extends GetxController {
       filteredClients.value = result;
     } catch (e) {
       error.value = 'Failed to load clients: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
+      return;
     } finally {
       isLoading.value = false;
     }
@@ -49,13 +51,12 @@ class ClientController extends GetxController {
       final id = await _repository.create(client);
       if (id > 0) {
         await loadClients(); // Refresh list
-        Get.snackbar('Success', 'Client added successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Client added successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to add client: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -71,13 +72,12 @@ class ClientController extends GetxController {
       final success = await _repository.update(client);
       if (success) {
         await loadClients(); // Refresh list
-        Get.snackbar('Success', 'Client updated successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Client updated successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to update client: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -93,13 +93,12 @@ class ClientController extends GetxController {
       final success = await _repository.delete(id);
       if (success) {
         await loadClients(); // Refresh list
-        Get.snackbar('Success', 'Client deleted successfully', snackPosition: SnackPosition.BOTTOM);
+        error.value = 'Client deleted successfully';
         return true;
       }
       return false;
     } catch (e) {
       error.value = 'Failed to delete client: ${e.toString()}';
-      Get.snackbar('Error', error.value, snackPosition: SnackPosition.BOTTOM);
       return false;
     } finally {
       isLoading.value = false;
@@ -160,6 +159,47 @@ class ClientController extends GetxController {
     } catch (e) {
       error.value = 'Failed to get clients with GST: ${e.toString()}';
       return [];
+    }
+  }
+
+  // Check if client name already exists (excluding current client in edit mode)
+  bool isDuplicateName(String name, {int? excludeId}) {
+    return clients.any((client) => 
+        client.name.toLowerCase().trim() == name.toLowerCase().trim() && 
+        client.id != excludeId);
+  }
+
+  // Check if client is used in any invoices
+  Future<bool> isClientUsedInInvoices(int clientId) async {
+    try {
+      final db = DatabaseHelper.instance.database;
+      final result = await (await db).query(
+        'Invoices',
+        where: 'client_id = ?',
+        whereArgs: [clientId],
+        limit: 1,
+      );
+      return result.isNotEmpty;
+    } catch (e) {
+      return false; // If error, allow deletion to prevent UI blocking
+    }
+  }
+
+  // Enhanced delete with usage check
+  Future<bool> deleteClientSafe(int id) async {
+    try {
+      // Check if client is used in invoices
+      final isUsed = await isClientUsedInInvoices(id);
+      if (isUsed) {
+        error.value = 'This client is used in existing invoices and cannot be deleted.';
+        return false;
+      }
+
+      // Proceed with normal deletion
+      return await deleteClient(id);
+    } catch (e) {
+      error.value = 'Failed to delete client: ${e.toString()}';
+      return false;
     }
   }
 

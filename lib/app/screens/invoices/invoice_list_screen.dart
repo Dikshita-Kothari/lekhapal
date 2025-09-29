@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
 import '../../components/app_input.dart';
 import '../../components/list_item.dart';
 import '../../components/floating_action_button.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/invoice_controller.dart';
+import '../../models/Invoice.dart';
+import '../../models/client.dart';
 
 class InvoiceListScreen extends StatefulWidget {
   const InvoiceListScreen({Key? key}) : super(key: key);
@@ -21,46 +25,12 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
   bool _isSearchFocused = false;
   late AnimationController _fabAnimationController;
   late Animation<double> _fabScaleAnimation;
-
-  // Sample data - replace with actual data from your backend
-  final List<Map<String, dynamic>> _invoices = [
-    {
-      'id': 'INV-001',
-      'clientName': 'ABC Corporation',
-      'amount': 75000.0,
-      'status': 'paid',
-      'date': '2024-01-15',
-      'dueDate': '2024-02-15',
-    },
-    {
-      'id': 'INV-002',
-      'clientName': 'XYZ Ltd',
-      'amount': 45000.0,
-      'status': 'pending',
-      'date': '2024-01-20',
-      'dueDate': '2024-02-20',
-    },
-    {
-      'id': 'INV-003',
-      'clientName': 'Tech Solutions',
-      'amount': 120000.0,
-      'status': 'overdue',
-      'date': '2024-01-10',
-      'dueDate': '2024-02-10',
-    },
-    {
-      'id': 'INV-004',
-      'clientName': 'Global Industries',
-      'amount': 85000.0,
-      'status': 'paid',
-      'date': '2024-01-25',
-      'dueDate': '2024-02-25',
-    },
-  ];
+  late InvoiceController _invoiceController;
 
   @override
   void initState() {
     super.initState();
+    _invoiceController = Get.find<InvoiceController>();
     _fabAnimationController = AnimationController(
       duration: AppTheme.animationDurationMedium,
       vsync: this,
@@ -73,12 +43,19 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
       curve: Curves.elasticOut,
     ));
     _fabAnimationController.forward();
+    
+    // Load invoices when screen initializes
+    _loadInvoices();
   }
 
   @override
   void dispose() {
     _fabAnimationController.dispose();
     super.dispose();
+  }
+
+  void _loadInvoices() async {
+    await _invoiceController.loadInvoices();
   }
 
   void _toggleTheme() {
@@ -88,12 +65,67 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
     }
   }
 
-  void _navigateToCreateInvoice() {
-    Navigator.of(context).pushNamed('/createInvoice');
+  void _navigateToCreateInvoice() async {
+    final result = await Navigator.of(context).pushNamed('/createInvoice');
+    if (result == true) {
+      _loadInvoices(); // Refresh list after creating invoice
+    }
   }
 
-  void _navigateToInvoiceDetails(Map<String, dynamic> invoice) {
-    Navigator.of(context).pushNamed('/view-invoice', arguments: invoice);
+  void _navigateToInvoiceDetails(Invoice invoice) async {
+    final result = await Navigator.of(context).pushNamed('/view-invoice', arguments: invoice);
+    if (result == true) {
+      _loadInvoices(); // Refresh list after viewing/editing invoice
+    }
+  }
+
+  void _editInvoice(Invoice invoice) async {
+    final result = await Navigator.of(context).pushNamed('/createInvoice', arguments: invoice);
+    if (result == true) {
+      _loadInvoices(); // Refresh list after editing
+    }
+  }
+
+  void _deleteInvoice(Invoice invoice) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Invoice'),
+          content: Text('Are you sure you want to delete invoice ${invoice.invoiceNo}?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      final success = await _invoiceController.deleteInvoice(invoice.id!);
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invoice deleted successfully'),
+            backgroundColor: AppTheme.successStart,
+          ),
+        );
+        _loadInvoices(); // Refresh list
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to delete invoice'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
   }
 
   void _navigateToProfile() {
@@ -110,8 +142,12 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
         return 'Paid';
       case 'pending':
         return 'Pending';
-      case 'overdue':
-        return 'Overdue';
+      case 'sent':
+        return 'Sent';
+      case 'draft':
+        return 'Draft';
+      case 'cancelled':
+        return 'Cancelled';
       default:
         return status;
     }
@@ -121,28 +157,37 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
     switch (status) {
       case 'paid':
         return Colors.green;
+      case 'sent':
+        return Colors.blue;
       case 'pending':
         return Colors.orange;
-      case 'overdue':
+      case 'draft':
+        return Colors.grey;
+      case 'cancelled':
         return Colors.red;
       default:
         return Colors.grey;
     }
   }
 
-  List<Map<String, dynamic>> get _filteredInvoices {
-    var filtered = _invoices.where((invoice) {
-      final matchesSearch = invoice['id']
-          .toString()
+  String _getClientName(int? clientId) {
+    if (clientId == null) return 'Unknown Client';
+    final client = _invoiceController.clients.firstWhereOrNull((c) => c.id == clientId);
+    return client?.name ?? 'Unknown Client';
+  }
+
+  List<Invoice> get _filteredInvoices {
+    var filtered = _invoiceController.invoices.where((invoice) {
+      final clientName = _getClientName(invoice.clientId);
+      final matchesSearch = invoice.invoiceNo
           .toLowerCase()
           .contains(_searchQuery.toLowerCase()) ||
-          invoice['clientName']
-              .toString()
+          clientName
               .toLowerCase()
               .contains(_searchQuery.toLowerCase());
 
       final matchesFilter = _selectedFilter.isEmpty ||
-          invoice['status'] == _selectedFilter;
+          invoice.status == _selectedFilter;
 
       return matchesSearch && matchesFilter;
     }).toList();
@@ -151,13 +196,13 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
     filtered.sort((a, b) {
       switch (_sortOrder) {
         case 'date':
-          return b['date'].compareTo(a['date']);
+          return b.date.compareTo(a.date);
         case 'amount':
-          return (b['amount'] as double).compareTo(a['amount'] as double);
+          return b.total.compareTo(a.total);
         case 'client':
-          return a['clientName'].compareTo(b['clientName']);
+          return _getClientName(a.clientId).compareTo(_getClientName(b.clientId));
         case 'status':
-          return a['status'].compareTo(b['status']);
+          return a.status.compareTo(b.status);
         default:
           return 0;
       }
@@ -238,9 +283,10 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                                               value: _selectedFilter,
                                               items: const [
                                                 DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'draft', child: Text('Draft', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'sent', child: Text('Sent', overflow: TextOverflow.ellipsis)),
                                                 DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'pending', child: Text('Pending', overflow: TextOverflow.ellipsis)),
-                                                DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue', overflow: TextOverflow.ellipsis)),
+                                                DropdownMenuItem<String>(value: 'cancelled', child: Text('Cancelled', overflow: TextOverflow.ellipsis)),
                                               ],
                                               onChanged: (value) {
                                                 setState(() {
@@ -280,9 +326,10 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
                                             value: _selectedFilter,
                                             items: const [
                                               DropdownMenuItem<String>(value: '', child: Text('All', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'draft', child: Text('Draft', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'sent', child: Text('Sent', overflow: TextOverflow.ellipsis)),
                                               DropdownMenuItem<String>(value: 'paid', child: Text('Paid', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'pending', child: Text('Pending', overflow: TextOverflow.ellipsis)),
-                                              DropdownMenuItem<String>(value: 'overdue', child: Text('Overdue', overflow: TextOverflow.ellipsis)),
+                                              DropdownMenuItem<String>(value: 'cancelled', child: Text('Cancelled', overflow: TextOverflow.ellipsis)),
                                             ],
                                             onChanged: (value) {
                                               setState(() {
@@ -323,68 +370,78 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
 
                 // Invoice List
                 Expanded(
-                  child: _filteredInvoices.isEmpty
-                      ? const EmptyState(
-                          icon: '📄',
-                          message: 'No Invoices Found\nCreate your first invoice to get started',
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.spacingLg,
+                  child: Obx(() {
+                    if (_invoiceController.isLoading.value) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    
+                    final filteredInvoices = _filteredInvoices;
+                    
+                    if (filteredInvoices.isEmpty) {
+                      return const EmptyState(
+                        icon: '📄',
+                        message: 'No Invoices Found\nCreate your first invoice to get started',
+                      );
+                    }
+                    
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.spacingLg,
+                      ),
+                      itemCount: filteredInvoices.length,
+                      itemBuilder: (context, index) {
+                        final invoice = filteredInvoices[index];
+                        final clientName = _getClientName(invoice.clientId);
+                        
+                        return GestureDetector(
+                          onLongPress: () => _showInvoiceOptions(invoice),
+                          child: ListItem(
+                            title: invoice.invoiceNo,
+                            subtitle: '$clientName • ₹${invoice.total.toStringAsFixed(0)}',
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTheme.spacingSm,
+                                vertical: AppTheme.spacingXs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _getStatusColor(invoice.status).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.borderRadiusSmall,
+                                ),
+                                border: Border.all(
+                                  color: _getStatusColor(invoice.status).withOpacity(0.3),
+                                ),
+                              ),
+                              child: Text(
+                                _getStatusText(invoice.status),
+                                style: TextStyle(
+                                  color: _getStatusColor(invoice.status),
+                                  fontSize: AppTheme.fontSizeXs,
+                                  fontWeight: AppTheme.fontWeightMedium,
+                                ),
+                              ),
+                            ),
+                            onTap: () => _navigateToInvoiceDetails(invoice),
+                            leading: Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                gradient: AppTheme.successGradient,
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.borderRadiusMedium,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.receipt_long,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ),
                           ),
-                          itemCount: _filteredInvoices.length,
-                          itemBuilder: (context, index) {
-                            final invoice = _filteredInvoices[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppTheme.spacingMd,
-                              ),
-                              child: ListItem(
-                                title: invoice['id'],
-                                subtitle: '${invoice['clientName']} • ₹${invoice['amount'].toStringAsFixed(0)}',
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppTheme.spacingSm,
-                                    vertical: AppTheme.spacingXs,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _getStatusColor(invoice['status']).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.borderRadiusSmall,
-                                    ),
-                                    border: Border.all(
-                                      color: _getStatusColor(invoice['status']).withOpacity(0.3),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _getStatusText(invoice['status']),
-                                    style: TextStyle(
-                                      color: _getStatusColor(invoice['status']),
-                                      fontSize: AppTheme.fontSizeXs,
-                                      fontWeight: AppTheme.fontWeightMedium,
-                                    ),
-                                  ),
-                                ),
-                                onTap: () => _navigateToInvoiceDetails(invoice),
-                                leading: Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    gradient: AppTheme.successGradient,
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.borderRadiusMedium,
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.receipt_long,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                        );
+                      },
+                    );
+                  }),
                 ),
               ],
             ),
@@ -404,6 +461,46 @@ class _InvoiceListScreenState extends State<InvoiceListScreen>
           ),
         ],
       ),
+    );
+  }
+
+  void _showInvoiceOptions(Invoice invoice) {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return Container(
+          padding: const EdgeInsets.all(AppTheme.spacingXl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.visibility),
+                title: const Text('View Invoice'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _navigateToInvoiceDetails(invoice);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit),
+                title: const Text('Edit Invoice'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _editInvoice(invoice);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: const Text('Delete Invoice', style: TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _deleteInvoice(invoice);
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

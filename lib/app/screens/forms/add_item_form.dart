@@ -82,19 +82,53 @@ class _AddItemFormState extends State<AddItemForm> {
       bool success;
       if (widget.isEdit) {
         success = await _productController.updateProduct(product);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Item updated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       } else {
         success = await _productController.addProduct(product);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Item added successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       }
 
-      if (success) {
-        Navigator.of(context).pop();
+      if (success && mounted) {
+        Navigator.pop(context, true);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_productController.error.value.isNotEmpty 
+                ? _productController.error.value 
+                : 'Failed to save item'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to save product: ${e.toString()}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An error occurred: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -135,6 +169,16 @@ class _AddItemFormState extends State<AddItemForm> {
                           if (value == null || value.trim().isEmpty) {
                             return 'Please enter product name';
                           }
+                          
+                          // Check for duplicate names
+                          final isDuplicate = _productController.isDuplicateName(
+                            value.trim(), 
+                            excludeId: widget.isEdit ? widget.item?.id : null
+                          );
+                          if (isDuplicate) {
+                            return 'An item with this name already exists';
+                          }
+                          
                           return null;
                         },
                       ),
@@ -210,98 +254,6 @@ class _AddItemFormState extends State<AddItemForm> {
                             ),
                           ),
                         ],
-                      ),
-                      
-                      const SizedBox(height: AppTheme.spacingXxl),
-                      
-                      // Preview Section
-                      _buildSectionHeader('Preview'),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppTheme.spacingLg),
-                        decoration: BoxDecoration(
-                          color: AppTheme.getCardColor(context),
-                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-                          border: Border.all(color: AppTheme.getBorderColor(context)),
-                          boxShadow: [AppTheme.getShadow(context)],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _nameController.text.isEmpty ? 'Product Name' : _nameController.text,
-                              style: TextStyle(
-                                fontSize: AppTheme.fontSizeLg,
-                                fontWeight: AppTheme.fontWeightSemiBold,
-                                color: AppTheme.getTextColor(context),
-                              ),
-                            ),
-                            if (_descriptionController.text.isNotEmpty) ...[
-                              const SizedBox(height: AppTheme.spacingXs),
-                              Text(
-                                _descriptionController.text,
-                                style: TextStyle(
-                                  fontSize: AppTheme.fontSizeSm,
-                                  color: AppTheme.getSecondaryTextColor(context),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: AppTheme.spacingSm),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Rate: ₹${_rateController.text.isEmpty ? '0.00' : _rateController.text}',
-                                      style: TextStyle(
-                                        fontSize: AppTheme.fontSizeMd,
-                                        fontWeight: AppTheme.fontWeightSemiBold,
-                                        color: AppTheme.primaryStart,
-                                      ),
-                                    ),
-                                    if (_unitController.text.isNotEmpty) ...[
-                                      const SizedBox(height: AppTheme.spacingXs),
-                                      Text(
-                                        'Unit: ${_unitController.text}',
-                                        style: TextStyle(
-                                          fontSize: AppTheme.fontSizeSm,
-                                          color: AppTheme.getSecondaryTextColor(context),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    if (_hsnCodeController.text.isNotEmpty) ...[
-                                      Text(
-                                        'HSN: ${_hsnCodeController.text}',
-                                        style: TextStyle(
-                                          fontSize: AppTheme.fontSizeSm,
-                                          color: AppTheme.getSecondaryTextColor(context),
-                                        ),
-                                      ),
-                                      const SizedBox(height: AppTheme.spacingXs),
-                                    ],
-                                    Text(
-                                      'Tax: ${_taxPercentController.text.isEmpty ? '0' : _taxPercentController.text}%',
-                                      style: TextStyle(
-                                        fontSize: AppTheme.fontSizeSm,
-                                        color: AppTheme.taxStart,
-                                        fontWeight: AppTheme.fontWeightMedium,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
                       ),
                       
                       const SizedBox(height: AppTheme.spacingXxl),

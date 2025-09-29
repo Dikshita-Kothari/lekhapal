@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_header.dart';
+import '../../components/app_button.dart';
 import '../../components/floating_action_button.dart';
+import '../../components/list_item.dart';
+import '../../components/status_chip.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/theme_provider.dart';
+import '../../controllers/tax_rate_controller.dart';
+import '../../models/tax_rate.dart';
 
 class TaxSettingsScreen extends StatefulWidget {
   const TaxSettingsScreen({Key? key}) : super(key: key);
@@ -17,89 +23,35 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
   late AnimationController _fabController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _fabScaleAnimation;
+  late final TaxRateController _taxRateController;
 
-  // Sample tax data with more details
-  final List<Map<String, dynamic>> _taxRates = [
-    {
-      'name': 'Goods & Services Tax (GST)',
-      'description': 'Standard rate for most goods and services',
-      'percentage': '10%',
-      'effectiveDate': '01/01/2024',
-      'expiryDate': '',
-      'status': 'Active',
-      'totalInvoices': 45,
-      'totalAmount': '₹12,450',
-      'totalTax': '₹1,245',
-      'lastUsed': '2 hours ago',
-    },
-    {
-      'name': 'Service Tax',
-      'description': 'Higher rate for premium services',
-      'percentage': '18%',
-      'effectiveDate': '01/01/2024',
-      'expiryDate': '',
-      'status': 'Active',
-      'totalInvoices': 23,
-      'totalAmount': '₹8,900',
-      'totalTax': '₹1,602',
-      'lastUsed': '1 day ago',
-    },
-    {
-      'name': 'Reduced Rate',
-      'description': 'Lower rate for essential items',
-      'percentage': '5%',
-      'effectiveDate': '01/01/2024',
-      'expiryDate': '',
-      'status': 'Active',
-      'totalInvoices': 67,
-      'totalAmount': '₹15,600',
-      'totalTax': '₹780',
-      'lastUsed': '3 hours ago',
-    },
-    {
-      'name': 'Tax Exempt',
-      'description': 'No tax applied',
-      'percentage': '0%',
-      'effectiveDate': '01/01/2024',
-      'expiryDate': '',
-      'status': 'Active',
-      'totalInvoices': 12,
-      'totalAmount': '₹3,200',
-      'totalTax': '₹0',
-      'lastUsed': '5 days ago',
-    },
-  ];
+  String _searchQuery = '';
+  String _selectedFilter = '';
+  String _sortOrder = 'name';
 
   @override
   void initState() {
     super.initState();
+    _taxRateController = Get.find<TaxRateController>();
+    
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
     _fabController = AnimationController(
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 300),
       vsync: this,
     );
     
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOut,
-    ));
-    
-    _fabScaleAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _fabController,
-      curve: Curves.elasticOut,
-    ));
-    
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+    _fabScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _fabController, curve: Curves.elasticOut),
+    );
+
     _animationController.forward();
-    Future.delayed(const Duration(milliseconds: 400), () {
+    Future.delayed(const Duration(milliseconds: 500), () {
       _fabController.forward();
     });
   }
@@ -118,6 +70,39 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
     }
   }
 
+  List<TaxRate> get _filteredTaxRates {
+    var filtered = _taxRateController.filteredTaxRates.where((taxRate) {
+      final matchesSearch = _searchQuery.isEmpty ||
+          taxRate.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          (taxRate.description?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+
+      final matchesFilter = _selectedFilter.isEmpty ||
+          (_selectedFilter == 'active' && taxRate.status == 'active') ||
+          (_selectedFilter == 'inactive' && taxRate.status == 'inactive') ||
+          (_selectedFilter == 'percentage' && taxRate.type == 'percentage') ||
+          (_selectedFilter == 'fixed' && taxRate.type == 'fixed');
+
+      return matchesSearch && matchesFilter;
+    }).toList();
+
+    filtered.sort((a, b) {
+      switch (_sortOrder) {
+        case 'name':
+          return a.name.compareTo(b.name);
+        case 'rate':
+          return a.rate.compareTo(b.rate);
+        case 'status':
+          return a.status.compareTo(b.status);
+        case 'type':
+          return a.type.compareTo(b.type);
+        default:
+          return a.name.compareTo(b.name);
+      }
+    });
+
+    return filtered;
+  }
+
   void _logout() {
     Navigator.pushReplacementNamed(context, '/login');
   }
@@ -130,11 +115,11 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
     Navigator.pushNamed(context, '/add-tax-rate');
   }
 
-  void _navigateToTaxDetails(Map<String, dynamic> taxData) {
+  void _navigateToTaxDetails(TaxRate taxRate) {
     Navigator.pushNamed(
       context,
       '/tax-details',
-      arguments: taxData,
+      arguments: taxRate,
     );
   }
 
@@ -188,18 +173,59 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                                 const SizedBox(height: AppTheme.spacingXl),
                                 
                                 // Tax Rate Items
-                                ..._taxRates.map((taxRate) => Column(
-                                  children: [
-                                    _TaxRateItem(
-                                      name: taxRate['name'],
-                                      description: taxRate['description'],
-                                      percentage: taxRate['percentage'],
-                                      onTap: () => _navigateToTaxDetails(taxRate),
+                                Obx(() => _filteredTaxRates.isEmpty
+                                  ? Container(
+                                      padding: const EdgeInsets.all(AppTheme.spacingXxl),
+                                      child: Column(
+                                        children: [
+                                          Icon(
+                                            Icons.receipt_long,
+                                            size: 64,
+                                            color: AppTheme.getSecondaryTextColor(context),
+                                          ),
+                                          const SizedBox(height: AppTheme.spacingLg),
+                                          Text(
+                                            'No Tax Rates Found',
+                                            style: TextStyle(
+                                              fontSize: AppTheme.fontSizeLg,
+                                              fontWeight: AppTheme.fontWeightSemiBold,
+                                              color: AppTheme.getTextColor(context),
+                                            ),
+                                          ),
+                                          const SizedBox(height: AppTheme.spacingSm),
+                                          Text(
+                                            'Create your first tax rate to get started with invoice calculations.',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: AppTheme.fontSizeMd,
+                                              color: AppTheme.getSecondaryTextColor(context),
+                                            ),
+                                          ),
+                                          const SizedBox(height: AppTheme.spacingXl),
+                                          AppButton(
+                                            text: 'Add Tax Rate',
+                                            onPressed: _navigateToAddTaxRate,
+                                            type: AppButtonType.primary,
+                                            icon: const Icon(Icons.add, color: Colors.white),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : Column(
+                                      children: _filteredTaxRates.map((taxRate) => Column(
+                                        children: [
+                                          _TaxRateItem(
+                                            name: taxRate.name,
+                                            description: taxRate.description,
+                                            percentage: '${taxRate.rate}${taxRate.type == 'percentage' ? '%' : ''}',
+                                            onTap: () => _navigateToTaxDetails(taxRate),
+                                          ),
+                                          if (_filteredTaxRates.indexOf(taxRate) < _filteredTaxRates.length - 1)
+                                            const SizedBox(height: AppTheme.spacingMd),
+                                        ],
+                                      )).toList(),
                                     ),
-                                    if (_taxRates.indexOf(taxRate) < _taxRates.length - 1)
-                                      const SizedBox(height: AppTheme.spacingMd),
-                                  ],
-                                )).toList(),
+                                ),
                               ],
                             ),
                           ),
@@ -296,14 +322,14 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
 
 class _TaxRateItem extends StatelessWidget {
   final String name;
-  final String description;
+  final String? description;
   final String percentage;
   final VoidCallback? onTap;
 
   const _TaxRateItem({
     Key? key,
     required this.name,
-    required this.description,
+    this.description,
     required this.percentage,
     this.onTap,
   }) : super(key: key);
@@ -344,7 +370,7 @@ class _TaxRateItem extends StatelessWidget {
                           ),
                           SizedBox(height: isWide ? AppTheme.spacingSm : 4),
                           Text(
-                            description,
+                            description ?? '',
                             style: TextStyle(
                               fontSize: isWide ? AppTheme.fontSizeMd : AppTheme.fontSizeSm,
                               color: AppTheme.getSecondaryTextColor(context),
@@ -355,14 +381,6 @@ class _TaxRateItem extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (onTap != null) ...[
-                      Icon(
-                        Icons.arrow_forward_ios,
-                        color: AppTheme.getSecondaryTextColor(context),
-                        size: isWide ? AppTheme.iconSizeMedium : AppTheme.iconSizeSmall,
-                      ),
-                      SizedBox(width: isWide ? AppTheme.spacingMd : AppTheme.spacingSm),
-                    ],
                     Text(
                       percentage,
                       style: TextStyle(
@@ -371,6 +389,14 @@ class _TaxRateItem extends StatelessWidget {
                         color: AppTheme.taxStart,
                       ),
                     ),
+                    if (onTap != null) ...[
+                      SizedBox(width: isWide ? AppTheme.spacingMd : AppTheme.spacingSm),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: AppTheme.getSecondaryTextColor(context),
+                        size: isWide ? AppTheme.iconSizeMedium : AppTheme.iconSizeSmall,
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -175,13 +175,12 @@ class EmptyState extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 600;
-        final isTall = constraints.maxHeight > 400;
+        final isTall = constraints.hasBoundedHeight && constraints.maxHeight > 400;
         
         return Container(
           width: double.infinity,
           constraints: BoxConstraints(
             minHeight: isTall ? 200 : 150,
-            maxHeight: constraints.maxHeight * 0.8,
           ),
           padding: EdgeInsets.symmetric(
             vertical: isTall ? AppTheme.spacingXxl : AppTheme.spacingXl,
